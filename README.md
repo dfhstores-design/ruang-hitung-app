@@ -37,12 +37,13 @@ Guru wajib mengganti kode guru dan PIN default segera setelah pertama kali masuk
 - [Manual Guru](MANUAL-GURU.md)
 - [Manual Siswa](MANUAL-SISWA.md)
 - [Manual Orang Tua](MANUAL-ORANG-TUA.md)
+- [Manual Pemilik](MANUAL-PEMILIK.md)
 
 ## Fitur utama
 
-- **Bank soal**: 311 soal, 6 topik, termasuk 66 soal cerita logika/penalaran, dengan kunci dan pembahasan lengkap.
+- **Bank soal**: 309 soal, 6 topik, termasuk 66 soal cerita logika/penalaran, dengan kunci dan pembahasan lengkap.
 - **Latihan pemahaman**: latihan campuran 20 soal, per topik 10 soal, dan latihan singkat 5 soal. Tanpa batas waktu, pembahasan terbuka otomatis setelah dikumpulkan.
-- **Ujian**: Simulasi Ujian Akhir (60 soal, 90 menit) dan Ujian Kilat (20 soal, 30 menit). Pembahasan terkunci sampai guru atau orang tua membukanya.
+- **Ujian**: Simulasi Ujian Akhir (60 soal, 90 menit) dan Ujian Kilat (20 soal, 30 menit). Pembahasan terbuka otomatis setelah dikumpulkan.
 - **Latihan adaptif**: tingkat soal menyesuaikan riwayat jawaban siswa.
 - **Soal cerita logika/penalaran**: soal cerita dengan `skill` logika untuk menguji penalaran, bukan hanya hitungan.
 - **Generate soal otomatis**: guru membuat soal cerita baru memakai Gemini (perlu API key), atau generator offline tanpa API key untuk soal berhitung.
