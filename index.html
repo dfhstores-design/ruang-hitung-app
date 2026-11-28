@@ -11,59 +11,67 @@
   <title>Ruang Hitung - Latihan Matematika Kelas 9</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: light;
-      --paper: #F6EFE1;
-      --surface: #FFF9EE;
-      --surface-2: #F1E7D6;
-      --ink: #20304A;
-      --ink-muted: #5C6675;
-      --line: #D8CDBA;
-      --line-strong: #8E7F6A;
-      --accent: #B84A24;
-      --accent-hover: #9E3E1D;
-      --accent-ink: #FFF9EE;
-      --accent-soft: #F2D8CB;
-      --success: #2E6A4F;
-      --success-bg: #E4EFE7;
-      --danger: #A33A32;
-      --danger-bg: #F7E3DF;
-      --focus: #1D5FA8;
-      --hero-bg: #20304A;
-      --hero-ink: #FFF9EE;
-      --hero-muted: #C9D2DF;
-      --shadow: 0 22px 60px rgba(32, 48, 74, 0.16);
-      --radius-lg: 14px;
-      --radius-md: 10px;
-      --radius-sm: 6px;
-      --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+      --paper: #EFF6FF;
+      --surface: #FFFFFF;
+      --surface-2: #F1F5FD;
+      --ink: #0F172A;
+      --ink-muted: #475569;
+      --line: #E4ECFC;
+      --line-strong: #CBD5E1;
+      --accent: #2563EB;
+      --accent-hover: #1D4ED8;
+      --accent-ink: #FFFFFF;
+      --accent-soft: #DBEAFE;
+      --secondary: #F59E0B;
+      --secondary-ink: #0F172A;
+      --pink: #EC4899;
+      --success: #15803D;
+      --success-bg: #DCFCE7;
+      --danger: #DC2626;
+      --danger-bg: #FEE2E2;
+      --focus: #2563EB;
+      --hero-bg: #1D4ED8;
+      --hero-ink: #FFFFFF;
+      --hero-muted: #DBEAFE;
+      --shadow: 0 10px 24px rgba(15, 23, 42, 0.10);
+      --shadow-soft: 0 2px 0 rgba(15, 23, 42, 0.05), 0 8px 20px rgba(37, 99, 235, 0.10);
+      --radius-lg: 20px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --font-display: "Baloo 2", "Atkinson Hyperlegible", sans-serif;
       --font-body: "Atkinson Hyperlegible", "Segoe UI", Tahoma, sans-serif;
     }
 
     [data-theme="dark"] {
       color-scheme: dark;
-      --paper: #18202C;
-      --surface: #212B3A;
-      --surface-2: #2A3546;
-      --ink: #F4ECDD;
-      --ink-muted: #C3BCB1;
-      --line: #3D4859;
-      --line-strong: #718096;
-      --accent: #F09A72;
-      --accent-hover: #FFB08C;
-      --accent-ink: #2A160E;
-      --accent-soft: #4A2B20;
-      --success: #8ED6B0;
-      --success-bg: #203B30;
-      --danger: #F2A39A;
-      --danger-bg: #462522;
-      --focus: #9CCFFF;
-      --hero-bg: #2A3546;
-      --hero-ink: #F4ECDD;
-      --hero-muted: #C3BCB1;
-      --shadow: 0 22px 60px rgba(0, 0, 0, 0.38);
+      --paper: #0B1526;
+      --surface: #16233A;
+      --surface-2: #1E2F4A;
+      --ink: #F1F5F9;
+      --ink-muted: #CBD5E1;
+      --line: #2A3B57;
+      --line-strong: #475569;
+      --accent: #60A5FA;
+      --accent-hover: #93C5FD;
+      --accent-ink: #0F172A;
+      --accent-soft: #1E3A5F;
+      --secondary: #FBBF24;
+      --secondary-ink: #0F172A;
+      --pink: #F472B6;
+      --success: #4ADE80;
+      --success-bg: #14532D;
+      --danger: #F87171;
+      --danger-bg: #450A0A;
+      --focus: #93C5FD;
+      --hero-bg: #1E3A8A;
+      --hero-ink: #FFFFFF;
+      --hero-muted: #BFDBFE;
+      --shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      --shadow-soft: 0 2px 0 rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.30);
     }
 
     *,
@@ -247,7 +255,7 @@
       min-height: 44px;
       padding: 10px 17px;
       border-radius: var(--radius-sm);
-      border: 1px solid transparent;
+      border: 2px solid transparent;
       font-weight: 700;
       line-height: 1.2;
       text-decoration: none;
@@ -256,7 +264,7 @@
     }
 
     .btn:active {
-      transform: translateY(1px);
+      transform: translateY(2px);
     }
 
     .btn:disabled {
@@ -269,6 +277,11 @@
       background: var(--accent);
       border-color: var(--accent);
       color: var(--accent-ink);
+      box-shadow: 0 3px 0 #1E40AF;
+    }
+
+    .btn-primary:active:not(:disabled) {
+      box-shadow: none;
     }
 
     .btn-primary:hover:not(:disabled) {
@@ -284,6 +297,21 @@
 
     .btn-secondary:hover:not(:disabled) {
       background: var(--surface-2);
+    }
+
+    .btn-amber {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--secondary-ink);
+      box-shadow: 0 3px 0 #B45309;
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      filter: brightness(0.96);
+    }
+
+    .btn-amber:active:not(:disabled) {
+      box-shadow: none;
     }
 
     .btn-ghost {
@@ -745,9 +773,10 @@
 
     .panel {
       background: var(--surface);
-      border: 1px solid var(--line-strong);
+      border: 2px solid var(--line);
       border-radius: var(--radius-lg);
       padding: clamp(18px, 3vw, 26px);
+      box-shadow: var(--shadow-soft);
     }
 
     .panel-head {
@@ -1337,14 +1366,19 @@
 
     .score-display {
       text-align: right;
+      border: 3px solid var(--pink);
+      border-radius: var(--radius-lg);
+      padding: clamp(12px, 2vw, 18px);
     }
 
     .score-display .number {
       display: block;
       font-family: var(--font-display);
-      font-size: clamp(4rem, 10vw, 7rem);
+      font-size: clamp(4.5rem, 11vw, 8rem);
       line-height: 0.82;
       letter-spacing: -0.04em;
+      color: var(--accent);
+      font-weight: 800;
     }
 
     .score-display .out-of {
@@ -1354,7 +1388,7 @@
 
     .score-bar {
       height: 10px;
-      border-radius: 3px;
+      border-radius: 999px;
       background: var(--line);
       overflow: hidden;
       margin: 20px 0 6px;
@@ -2152,8 +2186,9 @@
     .summary-line strong {
       color: var(--ink);
       font-family: var(--font-display);
-      font-size: 1.3rem;
-      font-weight: 600;
+      font-size: 2rem;
+      line-height: 1;
+      font-weight: 700;
     }
 
     .teacher-toolbar {
@@ -3038,7 +3073,7 @@
       }
 
       .summary-line strong {
-        font-size: 1.3rem;
+        font-size: 1.6rem;
         line-height: 1.1;
       }
 
@@ -3859,7 +3894,8 @@
         '</div>' +
         '<div class="teacher-actions">' +
           (state.role === 'owner' ? '<button type="button" class="btn btn-primary btn-small" data-action="open-teacher-teachers">Kelola guru</button>' : '') +
-          '<button type="button" class="btn btn-primary btn-small" data-action="open-teacher-students">Kelola siswa</button>' +
+          '<button type="button" class="btn btn-primary btn-small" data-action="add-student">Tambah siswa</button>' +
+          '<button type="button" class="btn btn-secondary btn-small" data-action="open-teacher-students">Kelola siswa</button>' +
           '<button type="button" class="btn btn-secondary btn-small" data-action="open-teacher-questions">Bank soal</button>' +
           '<button type="button" class="btn btn-secondary btn-small" data-action="open-teacher-packages">Paket</button>' +
           '<button type="button" class="btn btn-secondary btn-small" data-action="start-live-host">Kuis Langsung</button>' +
