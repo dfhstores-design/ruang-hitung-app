@@ -11,59 +11,67 @@
   <title>Ruang Hitung - Latihan Matematika Kelas 9</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: light;
-      --paper: #F6EFE1;
-      --surface: #FFF9EE;
-      --surface-2: #F1E7D6;
-      --ink: #20304A;
-      --ink-muted: #5C6675;
-      --line: #D8CDBA;
-      --line-strong: #8E7F6A;
-      --accent: #B84A24;
-      --accent-hover: #9E3E1D;
-      --accent-ink: #FFF9EE;
-      --accent-soft: #F2D8CB;
-      --success: #2E6A4F;
-      --success-bg: #E4EFE7;
-      --danger: #A33A32;
-      --danger-bg: #F7E3DF;
-      --focus: #1D5FA8;
-      --hero-bg: #20304A;
-      --hero-ink: #FFF9EE;
-      --hero-muted: #C9D2DF;
-      --shadow: 0 22px 60px rgba(32, 48, 74, 0.16);
-      --radius-lg: 14px;
-      --radius-md: 10px;
-      --radius-sm: 6px;
-      --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+      --paper: #EFF6FF;
+      --surface: #FFFFFF;
+      --surface-2: #F1F5FD;
+      --ink: #0F172A;
+      --ink-muted: #475569;
+      --line: #E4ECFC;
+      --line-strong: #CBD5E1;
+      --accent: #2563EB;
+      --accent-hover: #1D4ED8;
+      --accent-ink: #FFFFFF;
+      --accent-soft: #DBEAFE;
+      --secondary: #F59E0B;
+      --secondary-ink: #0F172A;
+      --pink: #EC4899;
+      --success: #15803D;
+      --success-bg: #DCFCE7;
+      --danger: #DC2626;
+      --danger-bg: #FEE2E2;
+      --focus: #2563EB;
+      --hero-bg: #1D4ED8;
+      --hero-ink: #FFFFFF;
+      --hero-muted: #DBEAFE;
+      --shadow: 0 10px 24px rgba(15, 23, 42, 0.10);
+      --shadow-soft: 0 2px 0 rgba(15, 23, 42, 0.05), 0 8px 20px rgba(37, 99, 235, 0.10);
+      --radius-lg: 20px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --font-display: "Baloo 2", "Atkinson Hyperlegible", sans-serif;
       --font-body: "Atkinson Hyperlegible", "Segoe UI", Tahoma, sans-serif;
     }
 
     [data-theme="dark"] {
       color-scheme: dark;
-      --paper: #18202C;
-      --surface: #212B3A;
-      --surface-2: #2A3546;
-      --ink: #F4ECDD;
-      --ink-muted: #C3BCB1;
-      --line: #3D4859;
-      --line-strong: #718096;
-      --accent: #F09A72;
-      --accent-hover: #FFB08C;
-      --accent-ink: #2A160E;
-      --accent-soft: #4A2B20;
-      --success: #8ED6B0;
-      --success-bg: #203B30;
-      --danger: #F2A39A;
-      --danger-bg: #462522;
-      --focus: #9CCFFF;
-      --hero-bg: #2A3546;
-      --hero-ink: #F4ECDD;
-      --hero-muted: #C3BCB1;
-      --shadow: 0 22px 60px rgba(0, 0, 0, 0.38);
+      --paper: #0B1526;
+      --surface: #16233A;
+      --surface-2: #1E2F4A;
+      --ink: #F1F5F9;
+      --ink-muted: #CBD5E1;
+      --line: #2A3B57;
+      --line-strong: #475569;
+      --accent: #60A5FA;
+      --accent-hover: #93C5FD;
+      --accent-ink: #0F172A;
+      --accent-soft: #1E3A5F;
+      --secondary: #FBBF24;
+      --secondary-ink: #0F172A;
+      --pink: #F472B6;
+      --success: #4ADE80;
+      --success-bg: #14532D;
+      --danger: #F87171;
+      --danger-bg: #450A0A;
+      --focus: #93C5FD;
+      --hero-bg: #1E3A8A;
+      --hero-ink: #FFFFFF;
+      --hero-muted: #BFDBFE;
+      --shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      --shadow-soft: 0 2px 0 rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.30);
     }
 
     *,
@@ -247,7 +255,7 @@
       min-height: 44px;
       padding: 10px 17px;
       border-radius: var(--radius-sm);
-      border: 1px solid transparent;
+      border: 2px solid transparent;
       font-weight: 700;
       line-height: 1.2;
       text-decoration: none;
@@ -256,7 +264,7 @@
     }
 
     .btn:active {
-      transform: translateY(1px);
+      transform: translateY(2px);
     }
 
     .btn:disabled {
@@ -269,6 +277,11 @@
       background: var(--accent);
       border-color: var(--accent);
       color: var(--accent-ink);
+      box-shadow: 0 3px 0 #1E40AF;
+    }
+
+    .btn-primary:active:not(:disabled) {
+      box-shadow: none;
     }
 
     .btn-primary:hover:not(:disabled) {
@@ -284,6 +297,21 @@
 
     .btn-secondary:hover:not(:disabled) {
       background: var(--surface-2);
+    }
+
+    .btn-amber {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--secondary-ink);
+      box-shadow: 0 3px 0 #B45309;
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      filter: brightness(0.96);
+    }
+
+    .btn-amber:active:not(:disabled) {
+      box-shadow: none;
     }
 
     .btn-ghost {
@@ -745,9 +773,10 @@
 
     .panel {
       background: var(--surface);
-      border: 1px solid var(--line-strong);
+      border: 2px solid var(--line);
       border-radius: var(--radius-lg);
       padding: clamp(18px, 3vw, 26px);
+      box-shadow: var(--shadow-soft);
     }
 
     .panel-head {
@@ -1337,14 +1366,19 @@
 
     .score-display {
       text-align: right;
+      border: 3px solid var(--pink);
+      border-radius: var(--radius-lg);
+      padding: clamp(12px, 2vw, 18px);
     }
 
     .score-display .number {
       display: block;
       font-family: var(--font-display);
-      font-size: clamp(4rem, 10vw, 7rem);
+      font-size: clamp(4.5rem, 11vw, 8rem);
       line-height: 0.82;
       letter-spacing: -0.04em;
+      color: var(--accent);
+      font-weight: 800;
     }
 
     .score-display .out-of {
@@ -1354,7 +1388,7 @@
 
     .score-bar {
       height: 10px;
-      border-radius: 3px;
+      border-radius: 999px;
       background: var(--line);
       overflow: hidden;
       margin: 20px 0 6px;
@@ -2152,8 +2186,9 @@
     .summary-line strong {
       color: var(--ink);
       font-family: var(--font-display);
-      font-size: 1.3rem;
-      font-weight: 600;
+      font-size: 2rem;
+      line-height: 1;
+      font-weight: 700;
     }
 
     .teacher-toolbar {
@@ -3038,7 +3073,7 @@
       }
 
       .summary-line strong {
-        font-size: 1.3rem;
+        font-size: 1.6rem;
         line-height: 1.1;
       }
 
@@ -3316,6 +3351,7 @@
     auditLogs: null,
     teacherQuestions: null,
     teacherPackages: null,
+    teacherTeachers: null,
     reportLinks: null,
     reportLoading: false,
     live: null,
@@ -3528,6 +3564,7 @@
     if (state.view === 'boot') return renderBoot();
     if (state.view === 'login') return renderLogin();
     if (state.view === 'dashboard') return renderDashboard();
+    if (state.view === 'parent-support') return renderParentSupport();
     if (state.view === 'quiz') return renderQuiz();
     if (state.view === 'result') return renderResult();
     if (state.view === 'detail') return renderDetail();
@@ -3536,6 +3573,7 @@
     if (state.view === 'teacher-settings') return renderTeacherSettings();
     if (state.view === 'teacher-packages') return renderTeacherPackages();
     if (state.view === 'teacher-reports') return renderTeacherReports();
+    if (state.view === 'teacher-teachers') return renderTeacherTeachers();
     if (state.view === 'live-host') return renderLiveHost();
     if (state.view === 'live-student') return renderLiveStudent();
     if (state.view === 'teacher-difficult') return renderDifficult();
@@ -3566,13 +3604,22 @@
   function renderLogin() {
     const role = state.loginRole;
     const isTeacher = role === 'teacher';
-    const roleTitle = role === 'student' ? 'Siswa' : role === 'parent' ? 'Orang tua' : 'Guru';
-    const heading = isTeacher ? 'Masuk sebagai guru.' : role === 'parent' ? 'Pendampingan orang tua.' : 'Buka ruang belajarmu.';
-    const intro = isTeacher
-      ? 'Gunakan kode guru untuk mengelola siswa, bank soal, dan pembahasan.'
-      : role === 'parent'
-        ? 'Masukkan nama anak dan PIN orang tua yang diberikan guru.'
-        : 'Masukkan nama dan PIN siswa yang diberikan guru.';
+    const isOwner = role === 'owner';
+    const isCodeRole = isTeacher || isOwner;
+    const heading = isOwner
+      ? 'Masuk sebagai pemilik.'
+      : isTeacher
+        ? 'Masuk sebagai guru.'
+        : role === 'parent'
+          ? 'Pendampingan orang tua.'
+          : 'Buka ruang belajarmu.';
+    const intro = isOwner
+      ? 'Gunakan kode pemilik untuk mengatur guru, siswa, bank soal, dan pengaturan.'
+      : isTeacher
+        ? 'Gunakan kode guru untuk mengelola siswa, bank soal, dan pembahasan.'
+        : role === 'parent'
+          ? 'Masukkan nama anak dan PIN orang tua yang diberikan guru.'
+          : 'Masukkan nama dan PIN siswa yang diberikan guru.';
     const message = state.loginMessage;
 
     app.innerHTML = '<main id="main" tabindex="-1" class="login-page">' +
@@ -3597,22 +3644,23 @@
             '<button type="button" class="role-tab" role="tab" aria-selected="' + (role === 'student' ? 'true' : 'false') + '" data-action="login-role" data-role="student">Siswa</button>' +
             '<button type="button" class="role-tab" role="tab" aria-selected="' + (role === 'parent' ? 'true' : 'false') + '" data-action="login-role" data-role="parent">Orang tua</button>' +
             '<button type="button" class="role-tab" role="tab" aria-selected="' + (role === 'teacher' ? 'true' : 'false') + '" data-action="login-role" data-role="teacher">Guru</button>' +
+            '<button type="button" class="role-tab" role="tab" aria-selected="' + (role === 'owner' ? 'true' : 'false') + '" data-action="login-role" data-role="owner">Pemilik</button>' +
           '</div>' +
           (message ? '<div class="alert" role="alert"><strong>Belum bisa masuk.</strong><span>' + esc(message) + '</span></div>' : '') +
           '<form data-form="login" novalidate>' +
-            (isTeacher
-              ? '<div class="field"><label for="login-code">Kode guru</label><div class="input-wrap"><input class="input" id="login-code" name="login-code" type="password" autocomplete="one-time-code" spellcheck="false" placeholder="Masukkan kode guru" required><button type="button" class="input-action" data-action="toggle-secret" data-target="login-code" aria-label="Tampilkan kode guru">Tampilkan</button></div><p class="field-hint">Kode guru mengatur siswa, bank soal, dan pembukaan pembahasan.</p></div>'
+            (isCodeRole
+              ? '<div class="field"><label for="login-code">' + (isOwner ? 'Kode pemilik' : 'Kode guru') + '</label><div class="input-wrap"><input class="input" id="login-code" name="login-code" type="password" autocomplete="one-time-code" spellcheck="false" placeholder="' + (isOwner ? 'Masukkan kode pemilik' : 'Masukkan kode guru') + '" required><button type="button" class="input-action" data-action="toggle-secret" data-target="login-code" aria-label="Tampilkan kode">Tampilkan</button></div><p class="field-hint">' + (isOwner ? 'Kode pemilik mengatur guru, siswa, bank soal, dan pengaturan.' : 'Kode guru mengatur siswa, bank soal, dan pembukaan pembahasan.') + '</p></div>'
               : '<div class="field"><label for="login-name">Nama siswa</label><input class="input" id="login-name" name="login-name" type="text" autocomplete="off" maxlength="40" placeholder="Tulis nama siswa" required><p class="field-hint">' + (role === 'parent' ? 'Nama anak yang terdaftar di kelas.' : 'Nama yang diberikan guru.') + '</p></div>' +
                 '<div class="field"><label for="login-secret">' + (role === 'parent' ? 'PIN orang tua' : 'PIN siswa') + '</label><div class="input-wrap"><input class="input" id="login-secret" name="login-secret" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="4 sampai 8 angka" required><button type="button" class="input-action" data-action="toggle-secret" data-target="login-secret" aria-label="Tampilkan PIN">Tampilkan</button></div><p class="field-hint">PIN diatur oleh guru. Jangan bagikan PIN kepada teman.</p></div>') +
-            '<button type="submit" class="btn btn-primary btn-block">Masuk ke ruang ' + (role === 'teacher' ? 'guru' : 'belajar') + '</button>' +
+            '<button type="submit" class="btn btn-primary btn-block">Masuk ke ruang ' + (isOwner ? 'pemilik' : isTeacher ? 'guru' : 'belajar') + '</button>' +
           '</form>' +
-          '<p class="login-footnote">' + (isTeacher ? 'Kode guru awal dapat diubah dari menu Pengaturan.' : 'Belum punya PIN? Hubungi guru yang mengelola kelas.') + '</p>' +
+          '<p class="login-footnote">' + (isOwner ? 'Kode pemilik hanya untuk pengelola utama. Jangan bagikan kepada siswa atau guru.' : isTeacher ? 'Kode guru awal dapat diubah dari menu Pengaturan.' : 'Belum punya PIN? Hubungi guru yang mengelola kelas.') + '</p>' +
         '</section>' +
       '</div>' +
       '<p class="footer-note"><span>Data latihan tersimpan di Google Sheets pada akun deployment.</span><span>' + APP_NAME + '</span></p>' +
     '</main>';
     focusMain();
-    const first = isTeacher ? $('#login-code') : $('#login-name');
+    const first = isCodeRole ? $('#login-code') : $('#login-name');
     if (first) window.setTimeout(function () { first.focus(); }, 50);
   }
 
@@ -3621,7 +3669,8 @@
       state.view = 'boot';
       return renderBoot();
     }
-    if (state.dashboard.role === 'teacher') return renderTeacherDashboard();
+    if (state.dashboard.role === 'teacher' || state.dashboard.role === 'owner') return renderTeacherDashboard();
+    if (state.dashboard.role === 'parent' && local.get('rh-parent-support-seen') !== '1') { state.view = 'parent-support'; return renderParentSupport(); }
     if (state.dashboard.role === 'parent') return renderParentDashboard();
     return renderStudentDashboard();
   }
@@ -3731,6 +3780,32 @@
     window.setTimeout(maybeShowReminderPrompt, 500);
   }
 
+  function renderParentSupport() {
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
+      topbarMarkup() +
+      '<div class="page-head">' +
+        '<div><div class="page-kicker"><span class="number">01</span><span>Sebelum masuk</span></div><h1>Dukung Ruang Hitung.</h1></div>' +
+      '</div>' +
+      '<div class="dashboard-main">' +
+        '<section class="panel" aria-labelledby="support-title">' +
+          '<div class="panel-head"><h2 id="support-title">Dukung Ruang Hitung</h2></div>' +
+          '<p class="panel-note">Ruang Hitung gratis, tanpa iklan, untuk anak Anda. Kalau aplikasi ini membantu belajarnya, traktir pembuatnya lewat Sociabuzz — dukungan Anda dipakai untuk menambah soal dan fitur baru.</p>' +
+          '<div class="teacher-actions" style="margin-top:18px">' +
+            '<a class="btn btn-amber btn-small" href="https://sociabuzz.com/andri_ndi/tribe" target="_blank" rel="noopener">Traktir lewat Sociabuzz</a>' +
+            '<button type="button" class="btn btn-primary btn-small" data-action="parent-support-continue">Lanjut ke dashboard</button>' +
+          '</div>' +
+          '<p class="data-footnote">Dukungan bersifat sukarela, tidak memengaruhi fitur apa pun di aplikasi.</p>' +
+        '</section>' +
+      '</div>' +
+      footerMarkup() +
+    '</main>';
+    focusMain();
+    stopReminderWatcher();
+    stopLivePolling();
+    stopLiveClock();
+    state.live = null;
+  }
+
   function renderParentDashboard() {
     const data = state.dashboard;
     const attempts = data.attempts || [];
@@ -3772,6 +3847,14 @@
         '<div class="date-note">' + esc(todayLabel(data.dateISO)) + '</div>' +
       '</div>' +
       '<div class="dashboard-main">' +
+        '<section class="panel" aria-labelledby="support-title">' +
+          '<div class="panel-head"><h2 id="support-title">Dukung Ruang Hitung</h2></div>' +
+          '<p class="panel-note">Ruang Hitung gratis, tanpa iklan. Dukungan Anda lewat Sociabuzz dipakai untuk menambah soal dan fitur baru untuk anak Anda.</p>' +
+          '<div class="teacher-actions" style="margin-top:18px">' +
+            '<a class="btn btn-amber btn-small" href="https://sociabuzz.com/andri_ndi/tribe" target="_blank" rel="noopener">Traktir lewat Sociabuzz</a>' +
+          '</div>' +
+          '<p class="data-footnote">Dukungan bersifat sukarela, tidak memengaruhi fitur apa pun di aplikasi.</p>' +
+        '</section>' +
         '<p class="panel-note" style="max-width:70ch;margin-bottom:18px">Skor dan jawaban tersimpan di sini. Latihan pemahaman membuka pembahasan otomatis. Ujian akhir menunggu persetujuan guru atau orang tua.</p>' +
         '<div class="teacher-actions"><button type="button" class="btn btn-secondary btn-small" data-action="open-difficult">Soal sulit anak</button></div>' +
         summaryMarkup +
@@ -3846,7 +3929,9 @@
           '<span><strong>' + summary.totalQuestions + '</strong> soal di bank</span>' +
         '</div>' +
         '<div class="teacher-actions">' +
-          '<button type="button" class="btn btn-primary btn-small" data-action="open-teacher-students">Kelola siswa</button>' +
+          (state.role === 'owner' ? '<button type="button" class="btn btn-primary btn-small" data-action="open-teacher-teachers">Kelola guru</button>' : '') +
+          '<button type="button" class="btn btn-primary btn-small" data-action="add-student">Tambah siswa</button>' +
+          '<button type="button" class="btn btn-secondary btn-small" data-action="open-teacher-students">Kelola siswa</button>' +
           '<button type="button" class="btn btn-secondary btn-small" data-action="open-teacher-questions">Bank soal</button>' +
           '<button type="button" class="btn btn-secondary btn-small" data-action="open-teacher-packages">Paket</button>' +
           '<button type="button" class="btn btn-secondary btn-small" data-action="start-live-host">Kuis Langsung</button>' +
@@ -4421,11 +4506,86 @@
             '</div>' +
             '<p class="data-footnote">Kapasitas saat ini: ' + data.summary.totalStudents + ' dari 40 siswa. Login siswa memakai nama dan PIN.</p>' +
           '</section>' +
+          '<section class="panel" aria-labelledby="support-title">' +
+            '<div class="panel-head"><h2 id="support-title">Dukung Ruang Hitung</h2></div>' +
+            '<p class="panel-note">Ruang Hitung gratis, tanpa iklan. Kalau aplikasi ini membantu kelasmu, traktir pembuatnya lewat Sociabuzz — dukunganmu dipakai untuk menambah soal dan fitur baru.</p>' +
+            '<div class="teacher-actions" style="margin-top:18px">' +
+              '<a class="btn btn-amber btn-small" href="https://sociabuzz.com/andri_ndi/tribe" target="_blank" rel="noopener">Traktir lewat Sociabuzz</a>' +
+            '</div>' +
+            '<p class="data-footnote">Dukungan bersifat sukarela, tidak memengaruhi fitur apa pun di aplikasi.</p>' +
+          '</section>' +
         '</div>' +
       '</div>' +
       footerMarkup() +
     '</main>';
     focusMain();
+  }
+
+
+  function loadTeacherTeachers() {
+    return api('listTeachers', state.token).then(function (data) {
+      state.teacherTeachers = (data && data.teachers) || [];
+    });
+  }
+
+  function renderTeacherTeachers() {
+    const list = state.teacherTeachers || [];
+    const rows = list.length ? list.map(function (t) {
+      return '<div class="attempt-row">' +
+        '<div><h3>' + esc(t.name) + '</h3><p>' + esc(t.id) + ' \u00b7 ' + (t.active ? 'Aktif' : 'Nonaktif') + '</p></div>' +
+      '</div>';
+    }).join('') : '<div class="empty-state"><strong>Belum ada guru.</strong><p>Tambahkan guru untuk memberikan akses kode guru terpisah.</p></div>';
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
+      topbarMarkup() +
+      '<div class="page-head">' +
+        '<div><div class="page-kicker"><span class="number">Khusus pemilik</span><span>Kelola guru</span></div><h1>Daftar guru.</h1></div>' +
+        '<div class="date-note">Akses pemilik</div>' +
+      '</div>' +
+      '<div class="dashboard-main">' +
+        '<div class="teacher-actions">' +
+          '<button type="button" class="btn btn-primary btn-small" data-action="add-teacher">Tambah guru</button>' +
+          '<button type="button" class="btn btn-ghost btn-small" data-action="back-dashboard">Kembali ke monitoring</button>' +
+        '</div>' +
+        '<section class="panel"><div class="panel-head"><h2>Guru</h2><span class="panel-note">' + list.length + ' guru</span></div>' + rows + '</section>' +
+      '</div>' +
+      footerMarkup() +
+    '</main>';
+    focusMain();
+    if (state.teacherTeachers === null) {
+      loadTeacherTeachers().then(function () { if (state.view === 'teacher-teachers') render(); }).catch(function (error) { showToast(error.message, 'error'); });
+    }
+  }
+
+  function openAddTeacher() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'modal';
+    dialog.innerHTML = '<div class="modal-inner">' +
+      '<h2>Tambah guru</h2>' +
+      '<form data-form="add-teacher">' +
+        '<div class="field"><label for="teacher-name">Nama guru</label><input class="input" id="teacher-name" name="teacher-name" type="text" maxlength="60" required></div>' +
+        '<div class="field"><label for="teacher-code">Kode guru</label><div class="input-wrap"><input class="input" id="teacher-code" name="teacher-code" type="password" autocomplete="new-password" spellcheck="false" minlength="4" required><button type="button" class="input-action" data-action="toggle-secret" data-target="teacher-code" aria-label="Tampilkan kode">Tampilkan</button></div><p class="field-hint">Kode 6 sampai 24 karakter, huruf, angka, atau tanda hubung.</p></div>' +
+        '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="close-modal">Batal</button><button type="submit" class="btn btn-primary">Simpan guru</button></div>' +
+      '</form>' +
+    '</div>';
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    const form = $('[data-form="add-teacher"]', dialog);
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      const name = $('#teacher-name', dialog).value.trim();
+      const code = $('#teacher-code', dialog).value.trim();
+      const btn = $('button[type="submit"]', form);
+      setButtonBusy(btn, true, 'Menyimpan...');
+      api('saveTeacher', state.token, { name: name, code: code }).then(function () {
+        state.teacherTeachers = null;
+        closeDialog(dialog);
+        showToast('Guru ditambahkan.', 'success');
+        if (state.view === 'teacher-teachers') render();
+      }).catch(function (error) {
+        setButtonBusy(btn, false);
+        showToast(error.message, 'error');
+      });
+    });
   }
 
   function renderDetail() {
@@ -4474,7 +4634,7 @@
       return renderDashboard();
     }
     const attempt = data.attempt;
-    const canReview = data.canReview;
+    const canReview = data.canReview !== false;
     const stats = data.topicStats || [];
     const percent = Math.max(0, Math.min(100, Number(data.score) || 0));
     const isPractice = data.mode === 'practice';
@@ -4483,17 +4643,13 @@
       ? 'Latihan selesai.'
       : data.score >= 80 ? 'Kerja yang kuat.' : data.score >= 60 ? 'Sudah ada fondasi.' : 'Ini titik mulai yang jelas.';
 
-    const modeNote = isPractice
-      ? '<div class="result-mode-note"><strong>Latihan pemahaman.</strong> Pembahasan terbuka otomatis setelah dikumpulkan. Baca langkahnya, lalu ulangi topik yang belum tepat.</div>'
-      : '';
+    const modeNote = '<div class="result-mode-note"><strong>Pembahasan terbuka.</strong> Kunci jawaban dan langkah penyelesaian terbuka setelah dikumpulkan. Baca langkahnya, lalu ulangi topik yang belum tepat.</div>';
 
-    const lockedMarkup = !canReview ? '<div class="locked-panel">' +
-      '<h2>Pembahasan masih terkunci.</h2>' +
-      '<p>Skor dan jawabanmu sudah tersimpan. Kunci jawaban serta langkah penyelesaian akan terbuka setelah guru atau orang tua meninjaunya.</p>' +
-      (data.reviewRequested
-        ? '<p class="status-text is-waiting">Permintaan review sudah dikirim. Tunggu guru atau orang tua membuka pembahasan.</p>'
-        : '<button type="button" class="btn btn-primary btn-small" data-action="request-review" data-attempt="' + esc(attempt.id) + '">Minta kunci pembahasan</button>') +
-    '</div>' : '';
+
+    const hasWrong = Number(data.correctCount || 0) < Number(data.totalQuestions || 0);
+    const followUpButton = hasWrong
+      ? '<button type="button" class="btn btn-secondary" data-action="start-followup" data-attempt-id="' + esc(attempt.id) + '">Latihan soal sejenis (5 soal)</button>'
+      : '';
 
     const reviewMarkup = canReview ? '<section class="section-block" aria-labelledby="review-title">' +
       '<div class="section-title-row"><h2 id="review-title">Pembahasan soal</h2><p>Baca langkahnya, lalu coba jelaskan ulang dengan kata-katamu sendiri.</p></div>' +
@@ -4512,13 +4668,27 @@
         '<div class="score-caption"><span>' + esc(formatDuration(data.durationSec)) + ' waktu pengerjaan</span><span>' + esc(formatDateTime(data.submittedAt)) + '</span></div>' +
         modeNote +
         '<section class="section-block" aria-labelledby="stats-title"><div class="section-title-row"><h2 id="stats-title">Ketepatan per topik</h2><p>Topik dengan batang pendek adalah prioritas review.</p></div>' + topicStatsMarkup(stats) + '</section>' +
-        lockedMarkup +
         reviewMarkup +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:32px"><button type="button" class="btn btn-primary" data-action="back-dashboard">Kembali ke ruang belajar</button></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:32px">' +
+          followUpButton +
+          '<button type="button" class="btn btn-primary" data-action="back-dashboard">Kembali ke ruang belajar</button></div>' +
       '</div>' +
       footerMarkup() +
     '</main>';
     focusMain();
+  }
+
+  function handleStartFollowUp(attemptId) {
+    if (!attemptId || state.followUpLoading) return;
+    state.followUpLoading = true;
+    showToast('Menyiapkan 5 soal sejenis...', 'info');
+    api('startFollowUpPractice', state.token, attemptId).then(function (data) {
+      state.followUpLoading = false;
+      beginAttempt(data);
+    }).catch(function (error) {
+      state.followUpLoading = false;
+      showToast(error.message || 'Gagal memulai latihan lanjutan.', 'error');
+    });
   }
 
   function topicStatsMarkup(stats) {
@@ -4821,19 +4991,21 @@
   function handleLogin(form) {
     const role = state.loginRole;
     const isTeacher = role === 'teacher';
+    const isOwner = role === 'owner';
+    const isCodeRole = isTeacher || isOwner;
     const nameInput = $('#login-name');
-    const secretInput = isTeacher ? $('#login-code') : $('#login-secret');
-    const name = isTeacher ? '' : (nameInput ? nameInput.value.trim() : '');
+    const secretInput = isCodeRole ? $('#login-code') : $('#login-secret');
+    const name = isCodeRole ? '' : (nameInput ? nameInput.value.trim() : '');
     const secret = secretInput ? secretInput.value.trim() : '';
     const button = $('button[type="submit"]', form);
 
-    if (!isTeacher && !name) {
+    if (!isCodeRole && !name) {
       state.loginMessage = 'Masukkan nama siswa terlebih dahulu.';
       renderLogin();
       return;
     }
     if (!secret) {
-      state.loginMessage = isTeacher ? 'Masukkan kode guru.' : 'Masukkan PIN.';
+      state.loginMessage = isOwner ? 'Masukkan kode pemilik.' : isTeacher ? 'Masukkan kode guru.' : 'Masukkan PIN.';
       renderLogin();
       return;
     }
@@ -4897,6 +5069,9 @@
       }
     });
     state.index = 0;
+    // Butir 2 — antrean pengulangan (practice saja). Reset per sesi.
+    state.returnQueue = {};
+    state.repeatedIds = {};
     state.timerEnd = state.attemptMode === 'exam' && data.remainingSec != null
       ? Date.now() + Math.max(0, Number(data.remainingSec) || 0) * 1000
       : 0;
@@ -4941,6 +5116,7 @@
           handleExpired();
           return;
         }
+        maybeScheduleReturn_(questionId, response);
         updateSaveStatus();
       }).catch(function (error) {
         state.pendingSaves -= 1;
@@ -4953,6 +5129,32 @@
         console.error(error);
       });
     });
+  }
+
+
+  function maybeScheduleReturn_(questionId, response) {
+    if (state.attemptMode !== 'practice') return;
+    if (!response || response.isCorrect !== false || response.isFirstAnswer !== true) return;
+    if (state.repeatedIds[questionId]) return; // maks 1x per soal per sesi
+    if (state.returnQueue[questionId]) return;
+
+    const original = state.questions.filter(function (q) { return q.id === questionId; })[0];
+    if (!original) return;
+
+    state.repeatedIds[questionId] = true;
+
+    // Hapus jawaban yang terlihat untuk kemunculan ulangan. Jawaban pertama
+    // sudah aman di server (firstSelectedIndex).
+    delete state.answers[questionId];
+
+    // Sisipkan salinan di index+4 (setelah 3 soal lain), atau append di akhir.
+    const insertAt = state.index + 4;
+    if (insertAt < state.questions.length) {
+      state.questions.splice(insertAt, 0, original);
+    } else {
+      state.questions.push(original);
+    }
+    state.returnQueue[questionId] = true;
   }
 
   function updateSaveStatus() {
@@ -5590,6 +5792,13 @@
       return;
     }
 
+    if (action === 'parent-support-continue') {
+      local.set('rh-parent-support-seen', '1');
+      state.view = 'dashboard';
+      renderDashboard();
+      return;
+    }
+
     if (action === 'toggle-secret') {
       const input = document.getElementById(target.getAttribute('data-target'));
       if (!input) return;
@@ -5636,6 +5845,9 @@
     if (action === 'open-teacher-questions') { openTeacherQuestionsView(); return; }
     if (action === 'open-teacher-packages') { openTeacherPackages(); return; }
     if (action === 'open-teacher-reports') { openTeacherReports(); return; }
+    if (action === 'start-followup') { handleStartFollowUp(target.getAttribute('data-attempt-id')); return; }
+    if (action === 'open-teacher-teachers') { openTeacherView('teacher-teachers'); return; }
+    if (action === 'add-teacher') { openAddTeacher(); return; }
     if (action === 'generate-report') { generateReportUI(target.getAttribute('data-report-type') || 'student'); return; }
     if (action === 'join-live') { openJoinLive(); return; }
     if (action === 'start-live-host') { startLiveHost(); return; }

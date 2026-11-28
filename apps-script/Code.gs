@@ -11,7 +11,7 @@ const APP = {
   TIMEZONE: 'Asia/Jakarta',
   SESSION_SECONDS: 21600,
   MAX_STUDENTS: 40,
-  SETUP_VERSION: '5',
+  SETUP_VERSION: '7',
   DEFAULT_TEACHER_CODE: 'GURU-2049',
   DEFAULT_STUDENT_PIN: '123456',
   DEFAULT_PARENT_PIN: '654321',
@@ -32,7 +32,8 @@ const SHEETS = {
   audit: 'Audit',
   liveSessions: 'LiveSessions',
   liveParticipants: 'LiveParticipants',
-  liveAnswers: 'LiveAnswers'
+  liveAnswers: 'LiveAnswers',
+  teachers: 'Teachers'
 };
 
 const QUESTION_HEADERS = [
@@ -57,7 +58,8 @@ const ATTEMPT_HEADERS = [
 
 const ANSWER_HEADERS = [
   'attemptId', 'questionId', 'selectedIndex', 'isCorrect', 'answeredAt',
-  'needsReview', 'flagNote', 'flaggedBy', 'flaggedAt'
+  'needsReview', 'flagNote', 'flaggedBy', 'flaggedAt',
+  'firstSelectedIndex', 'firstIsCorrect'
 ];
 
 const ACTIVITY_HEADERS = ['timestamp', 'role', 'action', 'detail'];
@@ -71,6 +73,10 @@ const PACKAGE_HEADERS = [
 const AUDIT_HEADERS = [
   'timestamp', 'actorRole', 'actorStudentId', 'actorName',
   'action', 'entityType', 'entityId', 'detail', 'metadata'
+];
+
+const TEACHER_HEADERS = [
+  'id', 'name', 'codeHash', 'salt', 'active', 'createdAt', 'updatedAt'
 ];
 
 const LIVE_SESSION_HEADERS = [
@@ -110,6 +116,7 @@ function doPost(e) {
     getDashboard: getDashboard,
     getStudentDetail: getStudentDetail,
     startAttempt: startAttempt,
+    startFollowUpPractice: startFollowUpPractice,
     resumeAttempt: resumeAttempt,
     saveAnswer: saveAnswer,
     submitAttempt: submitAttempt,
@@ -118,6 +125,8 @@ function doPost(e) {
     setReviewUnlocked: setReviewUnlocked,
     saveStudent: saveStudent,
     updateTeacherCode: updateTeacherCode,
+    listTeachers: listTeachers,
+    saveTeacher: saveTeacher,
     importQuestions: importQuestions,
     getPackages: getPackages,
     savePackage: savePackage,
@@ -188,6 +197,7 @@ function ensureSetup_() {
       const liveSessions = ss.insertSheet(SHEETS.liveSessions);
       const liveParticipants = ss.insertSheet(SHEETS.liveParticipants);
       const liveAnswers = ss.insertSheet(SHEETS.liveAnswers);
+      const teachers = ss.insertSheet(SHEETS.teachers);
 
       formatHeader_(questions, QUESTION_HEADERS);
       formatHeader_(students, STUDENT_HEADERS);
@@ -199,6 +209,7 @@ function ensureSetup_() {
       formatHeader_(liveSessions, LIVE_SESSION_HEADERS);
       formatHeader_(liveParticipants, LIVE_PARTICIPANT_HEADERS);
       formatHeader_(liveAnswers, LIVE_ANSWER_HEADERS);
+      formatHeader_(teachers, TEACHER_HEADERS);
 
       seedQuestions_(questions);
       seedDefaultStudent_(students);
@@ -230,14 +241,49 @@ function ensureSetup_() {
       }
     }
     migrateV3_(ss);
+    ensureTeachersSheet_(ss);
+    migrateAnswersFirstColumns_();
     props.setProperty('SETUP_VERSION', APP.SETUP_VERSION);
   }
+
+  const teachersSheet = ensureTeachersSheet_(ss);
+  if (teachersSheet.getLastRow() < 2) seedDefaultTeacher_(teachersSheet);
 
   ensureDefaults_(PropertiesService.getScriptProperties());
 }
 
 function ensureDefaults_(props) {
   props.setProperty('CODE_TEACHER', props.getProperty('CODE_TEACHER') || APP.DEFAULT_TEACHER_CODE);
+}
+
+function ensureTeachersSheet_(ss) {
+  let sheet = ss.getSheetByName(SHEETS.teachers);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEETS.teachers);
+    formatHeader_(sheet, TEACHER_HEADERS);
+  }
+  if (sheet.getLastRow() < 2) {
+    seedDefaultTeacher_(sheet);
+  }
+  return sheet;
+}
+
+function seedDefaultTeacher_(sheet) {
+  if (sheet.getLastRow() >= 2) return;
+  const props = PropertiesService.getScriptProperties();
+  ensureDefaults_(props);
+  const now = new Date().toISOString();
+  const salt = makeSalt_();
+  const code = normalizeCode_(props.getProperty('CODE_TEACHER'));
+  sheet.appendRow([
+    'teacher-1',
+    'Guru',
+    hashPin_(code, salt),
+    salt,
+    true,
+    now,
+    now
+  ]);
 }
 
 function ensureStudentsSheet_(ss) {
@@ -538,10 +584,46 @@ function getTeacherCode_() {
   return props.getProperty('CODE_TEACHER');
 }
 
+function getOwnerCode_() {
+  const props = PropertiesService.getScriptProperties();
+  ensureDefaults_(props);
+  return props.getProperty('CODE_OWNER') || '';
+}
+
+function readTeachers_() {
+  const ss = getSpreadsheet_();
+  const sheet = ensureTeachersSheet_(ss);
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  return values.slice(1).map(function (row) {
+    return {
+      id: String(row[0] || ''),
+      name: String(row[1] || ''),
+      codeHash: String(row[2] || ''),
+      salt: String(row[3] || ''),
+      active: row[4] === true || String(row[4]).toLowerCase() === 'true',
+      createdAt: String(row[5] || ''),
+      updatedAt: String(row[6] || '')
+    };
+  }).filter(function (t) { return t.id; });
+}
+
+function verifyTeacherCode_(secret) {
+  const clean = normalizeCode_(secret);
+  const teachers = readTeachers_();
+  for (let i = 0; i < teachers.length; i += 1) {
+    const t = teachers[i];
+    if (!t.active) continue;
+    if (verifyPin_(clean, t.salt, t.codeHash)) return true;
+  }
+  return clean === normalizeCode_(getTeacherCode_());
+}
+
 function roleLabel_(role) {
   if (role === 'student') return 'Siswa';
   if (role === 'parent') return 'Orang tua';
   if (role === 'teacher') return 'Guru';
+  if (role === 'owner') return 'Pemilik';
   return 'Pengguna';
 }
 
@@ -682,11 +764,11 @@ function saveStudent(token, payload) {
 function login(role, name, secret) {
   ensureSetup_();
   const normalizedRole = String(role || '').toLowerCase();
-  if (['student', 'parent', 'teacher'].indexOf(normalizedRole) === -1) {
+  if (['student', 'parent', 'teacher', 'owner'].indexOf(normalizedRole) === -1) {
     throw new Error('Peran login tidak dikenali.');
   }
 
-  const failKey = normalizedRole + ':' + (normalizedRole === 'teacher' ? 'teacher' : normalizeNameKey_(name));
+  const failKey = normalizedRole + ':' + ((normalizedRole === 'teacher' || normalizedRole === 'owner') ? normalizedRole : normalizeNameKey_(name));
   const cache = CacheService.getScriptCache();
   if (cache.get('login_block:' + failKey)) {
     throw new Error('Terlalu banyak percobaan. Tunggu satu menit lalu coba lagi.');
@@ -694,9 +776,18 @@ function login(role, name, secret) {
 
   let student = null;
   if (normalizedRole === 'teacher') {
-    if (normalizeCode_(secret) !== normalizeCode_(getTeacherCode_())) {
+    if (!verifyTeacherCode_(secret)) {
       registerLoginFailure_(failKey);
       throw new Error('Kode guru tidak dikenali.');
+    }
+  } else if (normalizedRole === 'owner') {
+    const storedCode = normalizeCode_(getOwnerCode_());
+    if (!storedCode) {
+      throw new Error('Kode pemilik belum diatur.');
+    }
+    if (normalizeCode_(secret) !== storedCode) {
+      registerLoginFailure_(failKey);
+      throw new Error('Kode pemilik tidak dikenali.');
     }
   } else {
     student = findStudentByName_(name);
@@ -718,16 +809,18 @@ function login(role, name, secret) {
 
   const payload = {
     role: normalizedRole,
-    name: normalizedRole === 'teacher'
-      ? 'Guru'
-      : normalizedRole === 'parent'
+    name: normalizedRole === 'owner'
+      ? 'Pemilik'
+      : normalizedRole === 'teacher'
+        ? 'Guru'
+        : normalizedRole === 'parent'
         ? 'Orang tua ' + student.name
         : student.name,
     studentId: student ? student.id : '',
     studentName: student ? student.name : ''
   };
   const token = createSession_(payload);
-  logActivity_(normalizedRole, 'login', payload.studentName || 'Guru');
+  logActivity_(normalizedRole, 'login', payload.studentName || payload.name);
   audit_({ role: normalizedRole, studentId: student ? student.id : '', name: payload.name }, 'login', 'session', '', 'Login berhasil.');
 
   return {
@@ -776,6 +869,14 @@ function getSession_(token) {
 
 function requireRole_(token, roles) {
   const session = getSession_(token);
+  // Pemilik (owner) punya akses penuh atas peran dewasa (guru/orang tua),
+  // tapi tidak boleh menyamar sebagai siswa (student-only tetap ditolak).
+  if (session.role === 'owner' && roles.indexOf('teacher') !== -1) {
+    return session;
+  }
+  if (session.role === 'owner' && roles.indexOf('parent') !== -1 && roles.indexOf('student') === -1) {
+    return session;
+  }
   if (roles.indexOf(session.role) === -1) {
     throw new Error('Akun ini tidak memiliki akses untuk tindakan tersebut.');
   }
@@ -1532,7 +1633,7 @@ function writeReportSheet_(sheet, padded, title) {
 function generateReport(token, type, studentId) {
   const session = requireRole_(token, ['teacher']);
   const reportType = type === 'class' ? 'class' : 'student';
-  if (reportType === 'class' && session.role !== 'teacher') throw new Error('Rekap kelas hanya untuk guru.');
+  if (reportType === 'class' && session.role !== 'teacher' && session.role !== 'owner') throw new Error('Rekap kelas hanya untuk guru.');
   const targetId = String(studentId || '');
   if (reportType === 'student' && !targetId) throw new Error('Pilih siswa terlebih dahulu.');
 
@@ -1876,7 +1977,18 @@ function endLiveSession(token, sessionId) {
 function getDashboard(token) {
   const session = getSession_(token);
   expireStaleAttempts_();
-  return session.role === 'teacher' ? teacherDashboard_(session) : studentDashboard_(session);
+  if (session.role === 'teacher' || session.role === 'owner') {
+    const data = teacherDashboard_(session);
+    if (session.role === 'owner') {
+      data.role = 'owner';
+      data.roleLabel = 'Pemilik';
+      data.name = 'Pemilik';
+      data.isOwner = true;
+      try { data.teachers = readTeachers_().map(function (t) { return { id: t.id, name: t.name, active: t.active }; }); } catch (e) {}
+    }
+    return data;
+  }
+  return studentDashboard_(session);
 }
 
 function teacherDashboard_(session) {
@@ -2034,7 +2146,7 @@ function buildPackages_(questions, topics) {
 function getStudentDetail(token, studentId) {
   const session = getSession_(token);
   let targetId = String(studentId || '');
-  if (session.role !== 'teacher') targetId = session.studentId;
+  if (session.role !== 'teacher' && session.role !== 'owner') targetId = session.studentId;
   if (!targetId) throw new Error('Siswa tidak ditemukan.');
 
   const student = findStudentById_(targetId);
@@ -2431,13 +2543,21 @@ function saveAnswer(token, attemptId, questionId, selectedIndex) {
 
     const isCorrect = originalAnswerIndex_(attempt, questionId, answer) === Number(question.answer);
     const answeredAt = new Date().toISOString();
+    const isFirstAnswer = !(row > 0);
     if (row > 0) {
       sheet.getRange(row, 3, 1, 3).setValues([[answer, isCorrect, answeredAt]]);
+      // Baris dari sebelum migrasi kolom first* (v7): isi kolom itu dengan
+      // jawaban ini sebagai perkiraan pertama yang tersedia, supaya skor
+      // latihan yang sedang berjalan tidak jatuh ke 0.
+      const existingFirst = values[row - 2];
+      if (existingFirst && (existingFirst[9] === '' || existingFirst[9] == null)) {
+        sheet.getRange(row, 10, 1, 2).setValues([[answer, isCorrect]]);
+      }
     } else {
-      sheet.appendRow([attemptId, questionId, answer, isCorrect, answeredAt, false, '', '', '']);
+      sheet.appendRow([attemptId, questionId, answer, isCorrect, answeredAt, false, '', '', '', answer, isCorrect]);
     }
 
-    return { savedAt: answeredAt, questionId: questionId };
+    return { savedAt: answeredAt, questionId: questionId, isCorrect: isCorrect, isFirstAnswer: isFirstAnswer };
   } finally {
     lock.releaseLock();
   }
@@ -2471,7 +2591,7 @@ function getResultData_(session, attemptId) {
   const attempt = attempts.filter(function (a) { return a.id === attemptId; })[0];
   if (!attempt) throw new Error('Latihan tidak ditemukan.');
 
-  if (session.role !== 'teacher' && attempt.studentId !== session.studentId) {
+  if (session.role !== 'teacher' && session.role !== 'owner' && attempt.studentId !== session.studentId) {
     throw new Error('Akun ini tidak memiliki akses ke latihan tersebut.');
   }
   if (session.role === 'student' && attempt.status !== 'submitted') {
@@ -2483,10 +2603,16 @@ function getResultData_(session, attemptId) {
   const answerMap = {};
   answers.forEach(function (a) { answerMap[a.questionId] = a; });
 
+  // Soal UNIK (abaikan duplikat pengulangan).
+  const uniqueQids = [];
+  attempt.questionIds.forEach(function (qid) {
+    if (uniqueQids.indexOf(qid) === -1) uniqueQids.push(qid);
+  });
+
   const topicStats = {};
   let correct = 0;
 
-  attempt.questionIds.forEach(function (qid) {
+  uniqueQids.forEach(function (qid) {
     const question = questions[qid];
     if (!question) return;
     if (!topicStats[question.topicId]) {
@@ -2502,7 +2628,17 @@ function getResultData_(session, attemptId) {
     const ans = answerMap[qid];
     const order = optionOrderFor_(attempt, qid);
     const servedCorrect = order.indexOf(Number(question.answer));
-    if (ans && Number(ans.selectedIndex) === servedCorrect) {
+    let isCorrect;
+    if (attempt.mode === 'practice') {
+      // Practice: percobaan pertama.
+      isCorrect = !!(ans
+        && ans.firstSelectedIndex !== null && ans.firstSelectedIndex !== undefined && ans.firstSelectedIndex !== ''
+        && Number(ans.firstSelectedIndex) === servedCorrect);
+    } else {
+      // Exam: jawaban akhir.
+      isCorrect = !!(ans && Number(ans.selectedIndex) === servedCorrect);
+    }
+    if (isCorrect) {
       topicStats[question.topicId].correct += 1;
       correct += 1;
     }
@@ -2514,7 +2650,7 @@ function getResultData_(session, attemptId) {
     return item;
   });
 
-  const canReview = session.role !== 'student' || attempt.reviewUnlocked === true || attempt.mode === 'practice';
+  const canReview = session.role !== 'student' || attempt.status === 'submitted';
   const review = canReview ? attempt.questionIds.map(function (qid, index) {
     const question = questions[qid];
     if (!question) return null;
@@ -2547,7 +2683,7 @@ function getResultData_(session, attemptId) {
     mode: attempt.mode,
     score: attempt.score,
     correctCount: correct,
-    totalQuestions: attempt.totalQuestions,
+    totalQuestions: uniqueQids.length,
     durationSec: attempt.durationSec,
     submittedAt: attempt.submittedAt,
     topicStats: stats,
@@ -2599,14 +2735,6 @@ function setReviewUnlocked(token, attemptId, unlocked) {
     }
     if (attempt.status !== 'submitted') throw new Error('Latihan belum dikumpulkan.');
 
-    if (attempt.mode === 'practice') {
-      return {
-        reviewUnlocked: true,
-        unlockedAt: attempt.unlockedAt || '',
-        unlockedBy: attempt.unlockedBy || 'Otomatis (latihan)'
-      };
-    }
-
     const shouldUnlock = Boolean(unlocked);
     attempt.reviewUnlocked = shouldUnlock;
     attempt.unlockedAt = shouldUnlock ? new Date().toISOString() : '';
@@ -2626,7 +2754,7 @@ function setReviewUnlocked(token, attemptId, unlocked) {
 }
 
 function updateTeacherCode(token, code) {
-  const session = requireRole_(token, ['teacher']);
+  const session = requireRole_(token, ['teacher', 'owner']);
   const clean = normalizeCode_(code);
   if (!/^[A-Z0-9-]{6,24}$/.test(clean)) {
     throw new Error('Kode guru harus 6 sampai 24 karakter, hanya huruf, angka, atau tanda hubung.');
@@ -2635,6 +2763,55 @@ function updateTeacherCode(token, code) {
   logActivity_(session.role, 'update_teacher_code', 'Kode guru diperbarui.');
   audit_(session, 'update_teacher_code', 'settings', '', 'Kode guru diperbarui.');
   return { teacherCode: clean };
+}
+
+function listTeachers(token) {
+  const session = requireRole_(token, ['owner']);
+  const rows = readTeachers_().map(function (t) {
+    return { id: t.id, name: t.name, active: t.active, createdAt: t.createdAt, updatedAt: t.updatedAt };
+  });
+  audit_(session, 'list_teachers', 'teacher', '', 'Daftar guru dibaca.');
+  return { teachers: rows };
+}
+
+function saveTeacher(token, payload) {
+  const session = requireRole_(token, ['owner']);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const data = payload || {};
+    const name = sanitizeName_(data.name) || '';
+    const code = normalizeCode_(data.code);
+    const id = String(data.id || '').trim();
+    if (!name) throw new Error('Nama guru wajib diisi.');
+    if (!/^[A-Z0-9-]{6,24}$/.test(code)) {
+      throw new Error('Kode guru harus 6 sampai 24 karakter, hanya huruf, angka, atau tanda hubung.');
+    }
+    const ss = getSpreadsheet_();
+    const sheet = ensureTeachersSheet_(ss);
+    const now = new Date().toISOString();
+    if (id) {
+      const teachers = readTeachers_();
+      const idx = teachers.map(function (t) { return t.id; }).indexOf(id);
+      if (idx === -1) throw new Error('Guru tidak ditemukan.');
+      const salt = teachers[idx].salt || makeSalt_();
+      const rowIndex = idx + 2;
+      sheet.getRange(rowIndex, 1, 1, TEACHER_HEADERS.length).setValues([[
+        id, name, hashPin_(code, salt), salt,
+        data.active === false ? false : true,
+        teachers[idx].createdAt || now, now
+      ]]);
+      audit_(session, 'save_teacher', 'teacher', id, 'Guru diperbarui: ' + name);
+      return { id: id, updated: true };
+    }
+    const newId = 'teacher-' + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+    const salt = makeSalt_();
+    sheet.appendRow([newId, name, hashPin_(code, salt), salt, true, now, now]);
+    audit_(session, 'save_teacher', 'teacher', newId, 'Guru ditambahkan: ' + name);
+    return { id: newId, created: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function importQuestions(token, rows, replace) {
@@ -2779,11 +2956,27 @@ function finalizeAttempt_(attempt, reason) {
   const answerMap = {};
   answers.forEach(function (a) { answerMap[a.questionId] = a; });
 
-  let correct = 0;
+  // Soal UNIK saja (penting untuk practice dengan soal pengulangan).
+  const uniqueQids = [];
   attempt.questionIds.forEach(function (qid) {
+    if (uniqueQids.indexOf(qid) === -1) uniqueQids.push(qid);
+  });
+
+  let correct = 0;
+  uniqueQids.forEach(function (qid) {
     const question = questionMap[qid];
     const answer = answerMap[qid];
-    if (question && answer) {
+    if (!question || !answer) return;
+    if (attempt.mode === 'practice') {
+      // Practice: hitung dari percobaan pertama.
+      if (answer.firstSelectedIndex !== null && answer.firstSelectedIndex !== undefined && answer.firstSelectedIndex !== '') {
+        const order = optionOrderFor_(attempt, qid);
+        if (Number(answer.firstSelectedIndex) === order.indexOf(Number(question.answer))) {
+          correct += 1;
+        }
+      }
+    } else {
+      // Exam: tetap dari jawaban akhir (perilaku lama).
       const order = optionOrderFor_(attempt, qid);
       if (Number(answer.selectedIndex) === order.indexOf(Number(question.answer))) {
         correct += 1;
@@ -2799,18 +2992,178 @@ function finalizeAttempt_(attempt, reason) {
   attempt.submittedAt = now.toISOString();
   attempt.status = 'submitted';
   attempt.correctCount = correct;
-  attempt.score = attempt.totalQuestions ? Math.round((correct / attempt.totalQuestions) * 100) : 0;
+  attempt.totalQuestions = uniqueQids.length;
+  attempt.score = uniqueQids.length ? Math.round((correct / uniqueQids.length) * 100) : 0;
   attempt.durationSec = maxSeconds ? Math.min(maxSeconds, elapsed) : elapsed;
 
-  if (attempt.mode === 'practice') {
-    attempt.reviewUnlocked = true;
-    attempt.unlockedAt = now.toISOString();
-    attempt.unlockedBy = 'Otomatis (latihan)';
-  }
+  attempt.reviewUnlocked = true;
+  attempt.unlockedAt = now.toISOString();
+  attempt.unlockedBy = 'Otomatis';
 
   updateAttemptRow_(attempt);
   logActivity_('student', 'submit', attempt.packageTitle + ', skor ' + attempt.score + ' (' + reason + ').');
   audit_({ role: 'student', studentId: attempt.studentId, name: '' }, 'submit_attempt', 'attempt', attempt.id, attempt.packageTitle, { score: attempt.score, reason: reason });
+}
+
+
+// ===================== Butir 5: Latihan lanjutan (follow-up) =====================
+
+function startFollowUpPractice(token, fromAttemptId) {
+  const session = requireRole_(token, ['student']);
+  ensureSetup_();
+  expireStaleAttempts_();
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const existing = readAttempts_().filter(function (a) {
+      return a.studentId === session.studentId && a.status === 'in_progress';
+    })[0];
+    if (existing) {
+      throw new Error('Masih ada latihan atau ujian yang sedang berjalan. Lanjutkan atau kumpulkan dulu.');
+    }
+
+    const attempts = readAttempts_();
+    const src = attempts.filter(function (a) { return a.id === fromAttemptId; })[0];
+    if (!src) throw new Error('Latihan sumber tidak ditemukan.');
+    if (src.studentId !== session.studentId) throw new Error('Latihan ini bukan milik siswa tersebut.');
+    if (src.status !== 'submitted') throw new Error('Selesaikan latihan sumber terlebih dahulu.');
+
+    const questionMap = getQuestionMap_();
+    const srcAnswers = readAnswers_(src.id);
+    const answerMap = {};
+    srcAnswers.forEach(function (a) { answerMap[a.questionId] = a; });
+
+    const srcUniqueQids = [];
+    src.questionIds.forEach(function (qid) {
+      if (srcUniqueQids.indexOf(qid) === -1) srcUniqueQids.push(qid);
+    });
+
+    const wrongByTopic = {};
+    const wrongTopicOrder = [];
+    srcUniqueQids.forEach(function (qid) {
+      const q = questionMap[qid];
+      if (!q) return;
+      const ans = answerMap[qid];
+      if (!ans) return;
+      const order = optionOrderFor_(src, qid);
+      let wasCorrect;
+      if (src.mode === 'practice') {
+        wasCorrect = (ans.firstSelectedIndex != null)
+          ? Number(ans.firstSelectedIndex) === order.indexOf(Number(q.answer))
+          : Number(ans.selectedIndex) === order.indexOf(Number(q.answer));
+      } else {
+        wasCorrect = Number(ans.selectedIndex) === order.indexOf(Number(q.answer));
+      }
+      if (wasCorrect) return;
+      if (!wrongByTopic[q.topicId]) {
+        wrongByTopic[q.topicId] = { topicId: q.topicId, topicName: q.topic, questions: [] };
+        wrongTopicOrder.push(q.topicId);
+      }
+      wrongByTopic[q.topicId].questions.push(q);
+    });
+
+    if (!wrongTopicOrder.length) {
+      throw new Error('Tidak ada soal yang salah pada latihan sumber. Latihan lanjutan tidak tersedia.');
+    }
+    let dominantTopicId = wrongTopicOrder[0];
+    let dominantCount = wrongByTopic[dominantTopicId].questions.length;
+    wrongTopicOrder.forEach(function (tid) {
+      const n = wrongByTopic[tid].questions.length;
+      if (n > dominantCount) {
+        dominantTopicId = tid;
+        dominantCount = n;
+      }
+    });
+    const dominant = wrongByTopic[dominantTopicId];
+
+    const levelCounts = {};
+    dominant.questions.forEach(function (q) {
+      const lvl = Number(q.level) || 1;
+      levelCounts[lvl] = (levelCounts[lvl] || 0) + 1;
+    });
+    let baseLevel = 2;
+    let baseLevelCount = -1;
+    Object.keys(levelCounts).map(Number).sort(function (a, b) { return a - b; }).forEach(function (lvl) {
+      if (levelCounts[lvl] > baseLevelCount) {
+        baseLevel = lvl;
+        baseLevelCount = levelCounts[lvl];
+      }
+    });
+    let targetLevel = baseLevel;
+    if (dominantCount >= 3) targetLevel = Math.max(1, baseLevel - 1);
+
+    const TARGET_COUNT = 5;
+    const allQuestions = getQuestions_();
+    const excludeIds = {};
+    src.questionIds.forEach(function (qid) { excludeIds[qid] = true; });
+
+    const usedFamilies = {};
+    const picked = [];
+    const pickedIds = {};
+    const tryPick = function (pool, n) {
+      if (n <= 0) return;
+      const filtered = pool.filter(function (q) { return !excludeIds[q.id] && !pickedIds[q.id]; });
+      pickUniqueFamilies_(filtered, n, usedFamilies).forEach(function (q) {
+        picked.push(q);
+        pickedIds[q.id] = true;
+        if (q.familyId) usedFamilies[q.familyId] = true;
+      });
+    };
+
+    tryPick(allQuestions.filter(function (q) {
+      return q.topicId === dominantTopicId && Number(q.level) === targetLevel;
+    }), TARGET_COUNT - picked.length);
+    tryPick(allQuestions.filter(function (q) { return q.topicId === dominantTopicId; }), TARGET_COUNT - picked.length);
+    tryPick(allQuestions.filter(function (q) { return Number(q.level) === targetLevel; }), TARGET_COUNT - picked.length);
+
+    if (!picked.length) {
+      throw new Error('Belum ada soal lanjutan yang cocok untuk topik ini.');
+    }
+
+    const selected = shuffle_(picked.slice());
+    const optionOrder = {};
+    selected.forEach(function (q) { optionOrder[q.id] = shuffle_([0, 1, 2, 3]); });
+
+    const now = new Date();
+    const attemptId = makeAttemptId_();
+    const attempt = {
+      id: attemptId,
+      studentId: session.studentId,
+      mode: 'practice',
+      packageId: 'followup:' + fromAttemptId,
+      packageTitle: 'Latihan lanjutan: ' + dominant.topicName,
+      startedAt: now.toISOString(),
+      submittedAt: '',
+      status: 'in_progress',
+      score: null,
+      correctCount: null,
+      totalQuestions: selected.length,
+      durationSec: null,
+      questionIds: selected.map(function (q) { return q.id; }),
+      reviewUnlocked: false,
+      reviewRequested: false,
+      unlockedAt: '',
+      unlockedBy: '',
+      requestAt: '',
+      optionOrder: optionOrder,
+      adaptiveLevel: targetLevel
+    };
+
+    const sheet = getSheet_(SHEETS.attempts);
+    sheet.appendRow(attemptToRow_(attempt));
+    attempt._row = sheet.getLastRow();
+    logActivity_(session.role, 'start', attempt.packageTitle + ' (' + selected.length + ' soal, follow-up)');
+    audit_(session, 'start_followup', 'attempt', attempt.id, attempt.packageTitle, {
+      fromAttemptId: fromAttemptId,
+      topicId: dominantTopicId,
+      level: targetLevel,
+      count: selected.length
+    });
+    return buildAttemptPayload_(attempt, selected, {});
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function expireStaleAttempts_() {
@@ -2897,9 +3250,31 @@ function readAnswers_(attemptId) {
       needsReview: toBool_(row[5]),
       flagNote: row[6] ? String(row[6]) : '',
       flaggedBy: row[7] ? String(row[7]) : '',
-      flaggedAt: row[8] ? toIso_(row[8]) : ''
+      flaggedAt: row[8] ? toIso_(row[8]) : '',
+      firstSelectedIndex: (row[9] === '' || row[9] === null || row[9] === undefined) ? null : Number(row[9]),
+      firstIsCorrect: toBool_(row[10])
     };
   });
+}
+
+// Migrasi header Answers (v7): tambah 2 kolom di akhir ('firstSelectedIndex',
+// 'firstIsCorrect'). Baris lama dibiarkan kosong di 2 kolom baru; saveAnswer
+// mengisi keduanya saat jawaban pertama kali tersimpan (lihat backfill di
+// saveAnswer untuk baris pra-migrasi).
+function migrateAnswersFirstColumns_() {
+  const sheet = getSheet_(SHEETS.answers);
+  const current = sheet.getRange(1, 1, 1, ANSWER_HEADERS.length).getValues()[0].map(function (v) { return String(v); });
+  let changed = false;
+  for (let i = 0; i < ANSWER_HEADERS.length; i++) {
+    if (current[i] !== ANSWER_HEADERS[i]) {
+      current[i] = ANSWER_HEADERS[i];
+      changed = true;
+    }
+  }
+  if (changed) {
+    sheet.getRange(1, 1, 1, ANSWER_HEADERS.length).setValues([current]);
+  }
+  return changed;
 }
 
 function attemptSummary_(attempt) {
@@ -3055,7 +3430,7 @@ function setAnswerFlag(token, attemptId, questionId, flagged, note) {
   const attempts = readAttempts_();
   const attempt = attempts.filter(function (a) { return a.id === attemptId; })[0];
   if (!attempt) throw new Error('Latihan tidak ditemukan.');
-  if (session.role !== 'teacher' && attempt.studentId !== session.studentId) {
+  if (session.role !== 'teacher' && session.role !== 'owner' && attempt.studentId !== session.studentId) {
     throw new Error('Akun ini tidak memiliki akses ke latihan tersebut.');
   }
   if (attempt.status !== 'submitted') throw new Error('Kumpulkan latihan terlebih dahulu.');

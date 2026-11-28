@@ -16,6 +16,12 @@ https://script.google.com/macros/s/AKfycbw6FaGYiLy_kG8Q56EEHGwIEGufCOfrfArKPKtpS
 
 > Link `/exec` tetap berfungsi, tetapi dapat menampilkan pemilih akun Google dan mengarah ke Drive bila browser sedang login ke beberapa akun. Gunakan link GitHub Pages untuk dibagikan.
 
+## Dukung pengembangan
+
+Ruang Hitung gratis, tanpa iklan, dan dibuat oleh Andri (Andriono Hernandy). Kalau aplikasi ini membantu kelasmu, kamu bisa mentraktir pembuatnya lewat Sociabuzz — dukungan dipakai untuk menambah soal dan fitur baru.
+
+https://sociabuzz.com/andri_ndi/tribe
+
 ## Login awal
 
 | Peran | Cara masuk |
