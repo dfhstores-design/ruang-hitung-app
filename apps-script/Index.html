@@ -3560,6 +3560,7 @@
     if (state.view === 'boot') return renderBoot();
     if (state.view === 'login') return renderLogin();
     if (state.view === 'dashboard') return renderDashboard();
+    if (state.view === 'parent-support') return renderParentSupport();
     if (state.view === 'quiz') return renderQuiz();
     if (state.view === 'result') return renderResult();
     if (state.view === 'detail') return renderDetail();
@@ -3665,6 +3666,7 @@
       return renderBoot();
     }
     if (state.dashboard.role === 'teacher' || state.dashboard.role === 'owner') return renderTeacherDashboard();
+    if (state.dashboard.role === 'parent' && local.get('rh-parent-support-seen') !== '1') { state.view = 'parent-support'; return renderParentSupport(); }
     if (state.dashboard.role === 'parent') return renderParentDashboard();
     return renderStudentDashboard();
   }
@@ -3774,6 +3776,32 @@
     window.setTimeout(maybeShowReminderPrompt, 500);
   }
 
+  function renderParentSupport() {
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
+      topbarMarkup() +
+      '<div class="page-head">' +
+        '<div><div class="page-kicker"><span class="number">01</span><span>Sebelum masuk</span></div><h1>Dukung Ruang Hitung.</h1></div>' +
+      '</div>' +
+      '<div class="dashboard-main">' +
+        '<section class="panel" aria-labelledby="support-title">' +
+          '<div class="panel-head"><h2 id="support-title">Dukung Ruang Hitung</h2></div>' +
+          '<p class="panel-note">Ruang Hitung gratis, tanpa iklan, untuk anak Anda. Kalau aplikasi ini membantu belajarnya, traktir pembuatnya lewat Sociabuzz — dukungan Anda dipakai untuk menambah soal dan fitur baru.</p>' +
+          '<div class="teacher-actions" style="margin-top:18px">' +
+            '<a class="btn btn-amber btn-small" href="https://sociabuzz.com/andri_ndi/tribe" target="_blank" rel="noopener">Traktir lewat Sociabuzz</a>' +
+            '<button type="button" class="btn btn-primary btn-small" data-action="parent-support-continue">Lanjut ke dashboard</button>' +
+          '</div>' +
+          '<p class="data-footnote">Dukungan bersifat sukarela, tidak memengaruhi fitur apa pun di aplikasi.</p>' +
+        '</section>' +
+      '</div>' +
+      footerMarkup() +
+    '</main>';
+    focusMain();
+    stopReminderWatcher();
+    stopLivePolling();
+    stopLiveClock();
+    state.live = null;
+  }
+
   function renderParentDashboard() {
     const data = state.dashboard;
     const attempts = data.attempts || [];
@@ -3815,6 +3843,14 @@
         '<div class="date-note">' + esc(todayLabel(data.dateISO)) + '</div>' +
       '</div>' +
       '<div class="dashboard-main">' +
+        '<section class="panel" aria-labelledby="support-title">' +
+          '<div class="panel-head"><h2 id="support-title">Dukung Ruang Hitung</h2></div>' +
+          '<p class="panel-note">Ruang Hitung gratis, tanpa iklan. Dukungan Anda lewat Sociabuzz dipakai untuk menambah soal dan fitur baru untuk anak Anda.</p>' +
+          '<div class="teacher-actions" style="margin-top:18px">' +
+            '<a class="btn btn-amber btn-small" href="https://sociabuzz.com/andri_ndi/tribe" target="_blank" rel="noopener">Traktir lewat Sociabuzz</a>' +
+          '</div>' +
+          '<p class="data-footnote">Dukungan bersifat sukarela, tidak memengaruhi fitur apa pun di aplikasi.</p>' +
+        '</section>' +
         '<p class="panel-note" style="max-width:70ch;margin-bottom:18px">Skor dan jawaban tersimpan di sini. Latihan pemahaman membuka pembahasan otomatis. Ujian akhir menunggu persetujuan guru atau orang tua.</p>' +
         '<div class="teacher-actions"><button type="button" class="btn btn-secondary btn-small" data-action="open-difficult">Soal sulit anak</button></div>' +
         summaryMarkup +
@@ -5749,6 +5785,13 @@
       applyTheme(state.theme === 'dark' ? 'light' : 'dark');
       target.textContent = 'Mode ' + (state.theme === 'dark' ? 'terang' : 'gelap');
       target.setAttribute('aria-pressed', state.theme === 'dark' ? 'true' : 'false');
+      return;
+    }
+
+    if (action === 'parent-support-continue') {
+      local.set('rh-parent-support-seen', '1');
+      state.view = 'dashboard';
+      renderDashboard();
       return;
     }
 
