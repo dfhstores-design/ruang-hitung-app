@@ -11,7 +11,7 @@ const APP = {
   TIMEZONE: 'Asia/Jakarta',
   SESSION_SECONDS: 21600,
   MAX_STUDENTS: 40,
-  SETUP_VERSION: '6',
+  SETUP_VERSION: '7',
   DEFAULT_TEACHER_CODE: 'GURU-2049',
   DEFAULT_STUDENT_PIN: '123456',
   DEFAULT_PARENT_PIN: '654321',
@@ -58,7 +58,8 @@ const ATTEMPT_HEADERS = [
 
 const ANSWER_HEADERS = [
   'attemptId', 'questionId', 'selectedIndex', 'isCorrect', 'answeredAt',
-  'needsReview', 'flagNote', 'flaggedBy', 'flaggedAt'
+  'needsReview', 'flagNote', 'flaggedBy', 'flaggedAt',
+  'firstSelectedIndex', 'firstIsCorrect'
 ];
 
 const ACTIVITY_HEADERS = ['timestamp', 'role', 'action', 'detail'];
@@ -115,6 +116,7 @@ function doPost(e) {
     getDashboard: getDashboard,
     getStudentDetail: getStudentDetail,
     startAttempt: startAttempt,
+    startFollowUpPractice: startFollowUpPractice,
     resumeAttempt: resumeAttempt,
     saveAnswer: saveAnswer,
     submitAttempt: submitAttempt,
@@ -240,6 +242,7 @@ function ensureSetup_() {
     }
     migrateV3_(ss);
     ensureTeachersSheet_(ss);
+    migrateAnswersFirstColumns_();
     props.setProperty('SETUP_VERSION', APP.SETUP_VERSION);
   }
 
@@ -2540,13 +2543,21 @@ function saveAnswer(token, attemptId, questionId, selectedIndex) {
 
     const isCorrect = originalAnswerIndex_(attempt, questionId, answer) === Number(question.answer);
     const answeredAt = new Date().toISOString();
+    const isFirstAnswer = !(row > 0);
     if (row > 0) {
       sheet.getRange(row, 3, 1, 3).setValues([[answer, isCorrect, answeredAt]]);
+      // Baris dari sebelum migrasi kolom first* (v7): isi kolom itu dengan
+      // jawaban ini sebagai perkiraan pertama yang tersedia, supaya skor
+      // latihan yang sedang berjalan tidak jatuh ke 0.
+      const existingFirst = values[row - 2];
+      if (existingFirst && (existingFirst[9] === '' || existingFirst[9] == null)) {
+        sheet.getRange(row, 10, 1, 2).setValues([[answer, isCorrect]]);
+      }
     } else {
-      sheet.appendRow([attemptId, questionId, answer, isCorrect, answeredAt, false, '', '', '']);
+      sheet.appendRow([attemptId, questionId, answer, isCorrect, answeredAt, false, '', '', '', answer, isCorrect]);
     }
 
-    return { savedAt: answeredAt, questionId: questionId };
+    return { savedAt: answeredAt, questionId: questionId, isCorrect: isCorrect, isFirstAnswer: isFirstAnswer };
   } finally {
     lock.releaseLock();
   }
@@ -2592,10 +2603,16 @@ function getResultData_(session, attemptId) {
   const answerMap = {};
   answers.forEach(function (a) { answerMap[a.questionId] = a; });
 
+  // Soal UNIK (abaikan duplikat pengulangan).
+  const uniqueQids = [];
+  attempt.questionIds.forEach(function (qid) {
+    if (uniqueQids.indexOf(qid) === -1) uniqueQids.push(qid);
+  });
+
   const topicStats = {};
   let correct = 0;
 
-  attempt.questionIds.forEach(function (qid) {
+  uniqueQids.forEach(function (qid) {
     const question = questions[qid];
     if (!question) return;
     if (!topicStats[question.topicId]) {
@@ -2611,7 +2628,17 @@ function getResultData_(session, attemptId) {
     const ans = answerMap[qid];
     const order = optionOrderFor_(attempt, qid);
     const servedCorrect = order.indexOf(Number(question.answer));
-    if (ans && Number(ans.selectedIndex) === servedCorrect) {
+    let isCorrect;
+    if (attempt.mode === 'practice') {
+      // Practice: percobaan pertama.
+      isCorrect = !!(ans
+        && ans.firstSelectedIndex !== null && ans.firstSelectedIndex !== undefined && ans.firstSelectedIndex !== ''
+        && Number(ans.firstSelectedIndex) === servedCorrect);
+    } else {
+      // Exam: jawaban akhir.
+      isCorrect = !!(ans && Number(ans.selectedIndex) === servedCorrect);
+    }
+    if (isCorrect) {
       topicStats[question.topicId].correct += 1;
       correct += 1;
     }
@@ -2656,7 +2683,7 @@ function getResultData_(session, attemptId) {
     mode: attempt.mode,
     score: attempt.score,
     correctCount: correct,
-    totalQuestions: attempt.totalQuestions,
+    totalQuestions: uniqueQids.length,
     durationSec: attempt.durationSec,
     submittedAt: attempt.submittedAt,
     topicStats: stats,
@@ -2929,11 +2956,27 @@ function finalizeAttempt_(attempt, reason) {
   const answerMap = {};
   answers.forEach(function (a) { answerMap[a.questionId] = a; });
 
-  let correct = 0;
+  // Soal UNIK saja (penting untuk practice dengan soal pengulangan).
+  const uniqueQids = [];
   attempt.questionIds.forEach(function (qid) {
+    if (uniqueQids.indexOf(qid) === -1) uniqueQids.push(qid);
+  });
+
+  let correct = 0;
+  uniqueQids.forEach(function (qid) {
     const question = questionMap[qid];
     const answer = answerMap[qid];
-    if (question && answer) {
+    if (!question || !answer) return;
+    if (attempt.mode === 'practice') {
+      // Practice: hitung dari percobaan pertama.
+      if (answer.firstSelectedIndex !== null && answer.firstSelectedIndex !== undefined && answer.firstSelectedIndex !== '') {
+        const order = optionOrderFor_(attempt, qid);
+        if (Number(answer.firstSelectedIndex) === order.indexOf(Number(question.answer))) {
+          correct += 1;
+        }
+      }
+    } else {
+      // Exam: tetap dari jawaban akhir (perilaku lama).
       const order = optionOrderFor_(attempt, qid);
       if (Number(answer.selectedIndex) === order.indexOf(Number(question.answer))) {
         correct += 1;
@@ -2949,7 +2992,8 @@ function finalizeAttempt_(attempt, reason) {
   attempt.submittedAt = now.toISOString();
   attempt.status = 'submitted';
   attempt.correctCount = correct;
-  attempt.score = attempt.totalQuestions ? Math.round((correct / attempt.totalQuestions) * 100) : 0;
+  attempt.totalQuestions = uniqueQids.length;
+  attempt.score = uniqueQids.length ? Math.round((correct / uniqueQids.length) * 100) : 0;
   attempt.durationSec = maxSeconds ? Math.min(maxSeconds, elapsed) : elapsed;
 
   attempt.reviewUnlocked = true;
@@ -2959,6 +3003,167 @@ function finalizeAttempt_(attempt, reason) {
   updateAttemptRow_(attempt);
   logActivity_('student', 'submit', attempt.packageTitle + ', skor ' + attempt.score + ' (' + reason + ').');
   audit_({ role: 'student', studentId: attempt.studentId, name: '' }, 'submit_attempt', 'attempt', attempt.id, attempt.packageTitle, { score: attempt.score, reason: reason });
+}
+
+
+// ===================== Butir 5: Latihan lanjutan (follow-up) =====================
+
+function startFollowUpPractice(token, fromAttemptId) {
+  const session = requireRole_(token, ['student']);
+  ensureSetup_();
+  expireStaleAttempts_();
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const existing = readAttempts_().filter(function (a) {
+      return a.studentId === session.studentId && a.status === 'in_progress';
+    })[0];
+    if (existing) {
+      throw new Error('Masih ada latihan atau ujian yang sedang berjalan. Lanjutkan atau kumpulkan dulu.');
+    }
+
+    const attempts = readAttempts_();
+    const src = attempts.filter(function (a) { return a.id === fromAttemptId; })[0];
+    if (!src) throw new Error('Latihan sumber tidak ditemukan.');
+    if (src.studentId !== session.studentId) throw new Error('Latihan ini bukan milik siswa tersebut.');
+    if (src.status !== 'submitted') throw new Error('Selesaikan latihan sumber terlebih dahulu.');
+
+    const questionMap = getQuestionMap_();
+    const srcAnswers = readAnswers_(src.id);
+    const answerMap = {};
+    srcAnswers.forEach(function (a) { answerMap[a.questionId] = a; });
+
+    const srcUniqueQids = [];
+    src.questionIds.forEach(function (qid) {
+      if (srcUniqueQids.indexOf(qid) === -1) srcUniqueQids.push(qid);
+    });
+
+    const wrongByTopic = {};
+    const wrongTopicOrder = [];
+    srcUniqueQids.forEach(function (qid) {
+      const q = questionMap[qid];
+      if (!q) return;
+      const ans = answerMap[qid];
+      if (!ans) return;
+      const order = optionOrderFor_(src, qid);
+      let wasCorrect;
+      if (src.mode === 'practice') {
+        wasCorrect = (ans.firstSelectedIndex != null)
+          ? Number(ans.firstSelectedIndex) === order.indexOf(Number(q.answer))
+          : Number(ans.selectedIndex) === order.indexOf(Number(q.answer));
+      } else {
+        wasCorrect = Number(ans.selectedIndex) === order.indexOf(Number(q.answer));
+      }
+      if (wasCorrect) return;
+      if (!wrongByTopic[q.topicId]) {
+        wrongByTopic[q.topicId] = { topicId: q.topicId, topicName: q.topic, questions: [] };
+        wrongTopicOrder.push(q.topicId);
+      }
+      wrongByTopic[q.topicId].questions.push(q);
+    });
+
+    if (!wrongTopicOrder.length) {
+      throw new Error('Tidak ada soal yang salah pada latihan sumber. Latihan lanjutan tidak tersedia.');
+    }
+    let dominantTopicId = wrongTopicOrder[0];
+    let dominantCount = wrongByTopic[dominantTopicId].questions.length;
+    wrongTopicOrder.forEach(function (tid) {
+      const n = wrongByTopic[tid].questions.length;
+      if (n > dominantCount) {
+        dominantTopicId = tid;
+        dominantCount = n;
+      }
+    });
+    const dominant = wrongByTopic[dominantTopicId];
+
+    const levelCounts = {};
+    dominant.questions.forEach(function (q) {
+      const lvl = Number(q.level) || 1;
+      levelCounts[lvl] = (levelCounts[lvl] || 0) + 1;
+    });
+    let baseLevel = 2;
+    let baseLevelCount = -1;
+    Object.keys(levelCounts).map(Number).sort(function (a, b) { return a - b; }).forEach(function (lvl) {
+      if (levelCounts[lvl] > baseLevelCount) {
+        baseLevel = lvl;
+        baseLevelCount = levelCounts[lvl];
+      }
+    });
+    let targetLevel = baseLevel;
+    if (dominantCount >= 3) targetLevel = Math.max(1, baseLevel - 1);
+
+    const TARGET_COUNT = 5;
+    const allQuestions = getQuestions_();
+    const excludeIds = {};
+    src.questionIds.forEach(function (qid) { excludeIds[qid] = true; });
+
+    const usedFamilies = {};
+    const picked = [];
+    const pickedIds = {};
+    const tryPick = function (pool, n) {
+      if (n <= 0) return;
+      const filtered = pool.filter(function (q) { return !excludeIds[q.id] && !pickedIds[q.id]; });
+      pickUniqueFamilies_(filtered, n, usedFamilies).forEach(function (q) {
+        picked.push(q);
+        pickedIds[q.id] = true;
+        if (q.familyId) usedFamilies[q.familyId] = true;
+      });
+    };
+
+    tryPick(allQuestions.filter(function (q) {
+      return q.topicId === dominantTopicId && Number(q.level) === targetLevel;
+    }), TARGET_COUNT - picked.length);
+    tryPick(allQuestions.filter(function (q) { return q.topicId === dominantTopicId; }), TARGET_COUNT - picked.length);
+    tryPick(allQuestions.filter(function (q) { return Number(q.level) === targetLevel; }), TARGET_COUNT - picked.length);
+
+    if (!picked.length) {
+      throw new Error('Belum ada soal lanjutan yang cocok untuk topik ini.');
+    }
+
+    const selected = shuffle_(picked.slice());
+    const optionOrder = {};
+    selected.forEach(function (q) { optionOrder[q.id] = shuffle_([0, 1, 2, 3]); });
+
+    const now = new Date();
+    const attemptId = makeAttemptId_();
+    const attempt = {
+      id: attemptId,
+      studentId: session.studentId,
+      mode: 'practice',
+      packageId: 'followup:' + fromAttemptId,
+      packageTitle: 'Latihan lanjutan: ' + dominant.topicName,
+      startedAt: now.toISOString(),
+      submittedAt: '',
+      status: 'in_progress',
+      score: null,
+      correctCount: null,
+      totalQuestions: selected.length,
+      durationSec: null,
+      questionIds: selected.map(function (q) { return q.id; }),
+      reviewUnlocked: false,
+      reviewRequested: false,
+      unlockedAt: '',
+      unlockedBy: '',
+      requestAt: '',
+      optionOrder: optionOrder,
+      adaptiveLevel: targetLevel
+    };
+
+    const sheet = getSheet_(SHEETS.attempts);
+    sheet.appendRow(attemptToRow_(attempt));
+    attempt._row = sheet.getLastRow();
+    logActivity_(session.role, 'start', attempt.packageTitle + ' (' + selected.length + ' soal, follow-up)');
+    audit_(session, 'start_followup', 'attempt', attempt.id, attempt.packageTitle, {
+      fromAttemptId: fromAttemptId,
+      topicId: dominantTopicId,
+      level: targetLevel,
+      count: selected.length
+    });
+    return buildAttemptPayload_(attempt, selected, {});
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function expireStaleAttempts_() {
@@ -3045,9 +3250,31 @@ function readAnswers_(attemptId) {
       needsReview: toBool_(row[5]),
       flagNote: row[6] ? String(row[6]) : '',
       flaggedBy: row[7] ? String(row[7]) : '',
-      flaggedAt: row[8] ? toIso_(row[8]) : ''
+      flaggedAt: row[8] ? toIso_(row[8]) : '',
+      firstSelectedIndex: (row[9] === '' || row[9] === null || row[9] === undefined) ? null : Number(row[9]),
+      firstIsCorrect: toBool_(row[10])
     };
   });
+}
+
+// Migrasi header Answers (v7): tambah 2 kolom di akhir ('firstSelectedIndex',
+// 'firstIsCorrect'). Baris lama dibiarkan kosong di 2 kolom baru; saveAnswer
+// mengisi keduanya saat jawaban pertama kali tersimpan (lihat backfill di
+// saveAnswer untuk baris pra-migrasi).
+function migrateAnswersFirstColumns_() {
+  const sheet = getSheet_(SHEETS.answers);
+  const current = sheet.getRange(1, 1, 1, ANSWER_HEADERS.length).getValues()[0].map(function (v) { return String(v); });
+  let changed = false;
+  for (let i = 0; i < ANSWER_HEADERS.length; i++) {
+    if (current[i] !== ANSWER_HEADERS[i]) {
+      current[i] = ANSWER_HEADERS[i];
+      changed = true;
+    }
+  }
+  if (changed) {
+    sheet.getRange(1, 1, 1, ANSWER_HEADERS.length).setValues([current]);
+  }
+  return changed;
 }
 
 function attemptSummary_(attempt) {

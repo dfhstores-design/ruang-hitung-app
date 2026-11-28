@@ -4562,6 +4562,11 @@
     const modeNote = '<div class="result-mode-note"><strong>Pembahasan terbuka.</strong> Kunci jawaban dan langkah penyelesaian terbuka setelah dikumpulkan. Baca langkahnya, lalu ulangi topik yang belum tepat.</div>';
 
 
+    const hasWrong = Number(data.correctCount || 0) < Number(data.totalQuestions || 0);
+    const followUpButton = hasWrong
+      ? '<button type="button" class="btn btn-secondary" data-action="start-followup" data-attempt-id="' + esc(attempt.id) + '">Latihan soal sejenis (5 soal)</button>'
+      : '';
+
     const reviewMarkup = canReview ? '<section class="section-block" aria-labelledby="review-title">' +
       '<div class="section-title-row"><h2 id="review-title">Pembahasan soal</h2><p>Baca langkahnya, lalu coba jelaskan ulang dengan kata-katamu sendiri.</p></div>' +
       reviewListMarkup(data.review || [], { attemptId: attempt.id }) +
@@ -4580,11 +4585,26 @@
         modeNote +
         '<section class="section-block" aria-labelledby="stats-title"><div class="section-title-row"><h2 id="stats-title">Ketepatan per topik</h2><p>Topik dengan batang pendek adalah prioritas review.</p></div>' + topicStatsMarkup(stats) + '</section>' +
         reviewMarkup +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:32px"><button type="button" class="btn btn-primary" data-action="back-dashboard">Kembali ke ruang belajar</button></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:32px">' +
+          followUpButton +
+          '<button type="button" class="btn btn-primary" data-action="back-dashboard">Kembali ke ruang belajar</button></div>' +
       '</div>' +
       footerMarkup() +
     '</main>';
     focusMain();
+  }
+
+  function handleStartFollowUp(attemptId) {
+    if (!attemptId || state.followUpLoading) return;
+    state.followUpLoading = true;
+    showToast('Menyiapkan 5 soal sejenis...', 'info');
+    api('startFollowUpPractice', state.token, attemptId).then(function (data) {
+      state.followUpLoading = false;
+      beginAttempt(data);
+    }).catch(function (error) {
+      state.followUpLoading = false;
+      showToast(error.message || 'Gagal memulai latihan lanjutan.', 'error');
+    });
   }
 
   function topicStatsMarkup(stats) {
@@ -4965,6 +4985,9 @@
       }
     });
     state.index = 0;
+    // Butir 2 — antrean pengulangan (practice saja). Reset per sesi.
+    state.returnQueue = {};
+    state.repeatedIds = {};
     state.timerEnd = state.attemptMode === 'exam' && data.remainingSec != null
       ? Date.now() + Math.max(0, Number(data.remainingSec) || 0) * 1000
       : 0;
@@ -5009,6 +5032,7 @@
           handleExpired();
           return;
         }
+        maybeScheduleReturn_(questionId, response);
         updateSaveStatus();
       }).catch(function (error) {
         state.pendingSaves -= 1;
@@ -5021,6 +5045,32 @@
         console.error(error);
       });
     });
+  }
+
+
+  function maybeScheduleReturn_(questionId, response) {
+    if (state.attemptMode !== 'practice') return;
+    if (!response || response.isCorrect !== false || response.isFirstAnswer !== true) return;
+    if (state.repeatedIds[questionId]) return; // maks 1x per soal per sesi
+    if (state.returnQueue[questionId]) return;
+
+    const original = state.questions.filter(function (q) { return q.id === questionId; })[0];
+    if (!original) return;
+
+    state.repeatedIds[questionId] = true;
+
+    // Hapus jawaban yang terlihat untuk kemunculan ulangan. Jawaban pertama
+    // sudah aman di server (firstSelectedIndex).
+    delete state.answers[questionId];
+
+    // Sisipkan salinan di index+4 (setelah 3 soal lain), atau append di akhir.
+    const insertAt = state.index + 4;
+    if (insertAt < state.questions.length) {
+      state.questions.splice(insertAt, 0, original);
+    } else {
+      state.questions.push(original);
+    }
+    state.returnQueue[questionId] = true;
   }
 
   function updateSaveStatus() {
@@ -5704,6 +5754,7 @@
     if (action === 'open-teacher-questions') { openTeacherQuestionsView(); return; }
     if (action === 'open-teacher-packages') { openTeacherPackages(); return; }
     if (action === 'open-teacher-reports') { openTeacherReports(); return; }
+    if (action === 'start-followup') { handleStartFollowUp(target.getAttribute('data-attempt-id')); return; }
     if (action === 'open-teacher-teachers') { openTeacherView('teacher-teachers'); return; }
     if (action === 'add-teacher') { openAddTeacher(); return; }
     if (action === 'generate-report') { generateReportUI(target.getAttribute('data-report-type') || 'student'); return; }
