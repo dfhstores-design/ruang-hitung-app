@@ -3316,6 +3316,7 @@
     auditLogs: null,
     teacherQuestions: null,
     teacherPackages: null,
+    teacherTeachers: null,
     reportLinks: null,
     reportLoading: false,
     live: null,
@@ -3532,6 +3533,7 @@
     if (state.view === 'teacher-settings') return renderTeacherSettings();
     if (state.view === 'teacher-packages') return renderTeacherPackages();
     if (state.view === 'teacher-reports') return renderTeacherReports();
+    if (state.view === 'teacher-teachers') return renderTeacherTeachers();
     if (state.view === 'live-host') return renderLiveHost();
     if (state.view === 'live-student') return renderLiveStudent();
     if (state.view === 'teacher-difficult') return renderDifficult();
@@ -3562,13 +3564,22 @@
   function renderLogin() {
     const role = state.loginRole;
     const isTeacher = role === 'teacher';
-    const roleTitle = role === 'student' ? 'Siswa' : role === 'parent' ? 'Orang tua' : 'Guru';
-    const heading = isTeacher ? 'Masuk sebagai guru.' : role === 'parent' ? 'Pendampingan orang tua.' : 'Buka ruang belajarmu.';
-    const intro = isTeacher
-      ? 'Gunakan kode guru untuk mengelola siswa, bank soal, dan pembahasan.'
-      : role === 'parent'
-        ? 'Masukkan nama anak dan PIN orang tua yang diberikan guru.'
-        : 'Masukkan nama dan PIN siswa yang diberikan guru.';
+    const isOwner = role === 'owner';
+    const isCodeRole = isTeacher || isOwner;
+    const heading = isOwner
+      ? 'Masuk sebagai pemilik.'
+      : isTeacher
+        ? 'Masuk sebagai guru.'
+        : role === 'parent'
+          ? 'Pendampingan orang tua.'
+          : 'Buka ruang belajarmu.';
+    const intro = isOwner
+      ? 'Gunakan kode pemilik untuk mengatur guru, siswa, bank soal, dan pengaturan.'
+      : isTeacher
+        ? 'Gunakan kode guru untuk mengelola siswa, bank soal, dan pembahasan.'
+        : role === 'parent'
+          ? 'Masukkan nama anak dan PIN orang tua yang diberikan guru.'
+          : 'Masukkan nama dan PIN siswa yang diberikan guru.';
     const message = state.loginMessage;
 
     app.innerHTML = '<main id="main" tabindex="-1" class="login-page">' +
@@ -3593,22 +3604,23 @@
             '<button type="button" class="role-tab" role="tab" aria-selected="' + (role === 'student' ? 'true' : 'false') + '" data-action="login-role" data-role="student">Siswa</button>' +
             '<button type="button" class="role-tab" role="tab" aria-selected="' + (role === 'parent' ? 'true' : 'false') + '" data-action="login-role" data-role="parent">Orang tua</button>' +
             '<button type="button" class="role-tab" role="tab" aria-selected="' + (role === 'teacher' ? 'true' : 'false') + '" data-action="login-role" data-role="teacher">Guru</button>' +
+            '<button type="button" class="role-tab" role="tab" aria-selected="' + (role === 'owner' ? 'true' : 'false') + '" data-action="login-role" data-role="owner">Pemilik</button>' +
           '</div>' +
           (message ? '<div class="alert" role="alert"><strong>Belum bisa masuk.</strong><span>' + esc(message) + '</span></div>' : '') +
           '<form data-form="login" novalidate>' +
-            (isTeacher
-              ? '<div class="field"><label for="login-code">Kode guru</label><div class="input-wrap"><input class="input" id="login-code" name="login-code" type="password" autocomplete="one-time-code" spellcheck="false" placeholder="Masukkan kode guru" required><button type="button" class="input-action" data-action="toggle-secret" data-target="login-code" aria-label="Tampilkan kode guru">Tampilkan</button></div><p class="field-hint">Kode guru mengatur siswa, bank soal, dan pembukaan pembahasan.</p></div>'
+            (isCodeRole
+              ? '<div class="field"><label for="login-code">' + (isOwner ? 'Kode pemilik' : 'Kode guru') + '</label><div class="input-wrap"><input class="input" id="login-code" name="login-code" type="password" autocomplete="one-time-code" spellcheck="false" placeholder="' + (isOwner ? 'Masukkan kode pemilik' : 'Masukkan kode guru') + '" required><button type="button" class="input-action" data-action="toggle-secret" data-target="login-code" aria-label="Tampilkan kode">Tampilkan</button></div><p class="field-hint">' + (isOwner ? 'Kode pemilik mengatur guru, siswa, bank soal, dan pengaturan.' : 'Kode guru mengatur siswa, bank soal, dan pembukaan pembahasan.') + '</p></div>'
               : '<div class="field"><label for="login-name">Nama siswa</label><input class="input" id="login-name" name="login-name" type="text" autocomplete="off" maxlength="40" placeholder="Tulis nama siswa" required><p class="field-hint">' + (role === 'parent' ? 'Nama anak yang terdaftar di kelas.' : 'Nama yang diberikan guru.') + '</p></div>' +
                 '<div class="field"><label for="login-secret">' + (role === 'parent' ? 'PIN orang tua' : 'PIN siswa') + '</label><div class="input-wrap"><input class="input" id="login-secret" name="login-secret" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="4 sampai 8 angka" required><button type="button" class="input-action" data-action="toggle-secret" data-target="login-secret" aria-label="Tampilkan PIN">Tampilkan</button></div><p class="field-hint">PIN diatur oleh guru. Jangan bagikan PIN kepada teman.</p></div>') +
-            '<button type="submit" class="btn btn-primary btn-block">Masuk ke ruang ' + (role === 'teacher' ? 'guru' : 'belajar') + '</button>' +
+            '<button type="submit" class="btn btn-primary btn-block">Masuk ke ruang ' + (isOwner ? 'pemilik' : isTeacher ? 'guru' : 'belajar') + '</button>' +
           '</form>' +
-          '<p class="login-footnote">' + (isTeacher ? 'Kode guru awal dapat diubah dari menu Pengaturan.' : 'Belum punya PIN? Hubungi guru yang mengelola kelas.') + '</p>' +
+          '<p class="login-footnote">' + (isOwner ? 'Kode pemilik hanya untuk pengelola utama. Jangan bagikan kepada siswa atau guru.' : isTeacher ? 'Kode guru awal dapat diubah dari menu Pengaturan.' : 'Belum punya PIN? Hubungi guru yang mengelola kelas.') + '</p>' +
         '</section>' +
       '</div>' +
       '<p class="footer-note"><span>Data latihan tersimpan di Google Sheets pada akun deployment.</span><span>' + APP_NAME + '</span></p>' +
     '</main>';
     focusMain();
-    const first = isTeacher ? $('#login-code') : $('#login-name');
+    const first = isCodeRole ? $('#login-code') : $('#login-name');
     if (first) window.setTimeout(function () { first.focus(); }, 50);
   }
 
@@ -3617,7 +3629,7 @@
       state.view = 'boot';
       return renderBoot();
     }
-    if (state.dashboard.role === 'teacher') return renderTeacherDashboard();
+    if (state.dashboard.role === 'teacher' || state.dashboard.role === 'owner') return renderTeacherDashboard();
     if (state.dashboard.role === 'parent') return renderParentDashboard();
     return renderStudentDashboard();
   }
@@ -3842,6 +3854,7 @@
           '<span><strong>' + summary.totalQuestions + '</strong> soal di bank</span>' +
         '</div>' +
         '<div class="teacher-actions">' +
+          (state.role === 'owner' ? '<button type="button" class="btn btn-primary btn-small" data-action="open-teacher-teachers">Kelola guru</button>' : '') +
           '<button type="button" class="btn btn-primary btn-small" data-action="open-teacher-students">Kelola siswa</button>' +
           '<button type="button" class="btn btn-secondary btn-small" data-action="open-teacher-questions">Bank soal</button>' +
           '<button type="button" class="btn btn-secondary btn-small" data-action="open-teacher-packages">Paket</button>' +
@@ -4424,6 +4437,73 @@
     focusMain();
   }
 
+
+  function loadTeacherTeachers() {
+    return api('listTeachers', state.token).then(function (data) {
+      state.teacherTeachers = (data && data.teachers) || [];
+    });
+  }
+
+  function renderTeacherTeachers() {
+    const list = state.teacherTeachers || [];
+    const rows = list.length ? list.map(function (t) {
+      return '<div class="attempt-row">' +
+        '<div><h3>' + esc(t.name) + '</h3><p>' + esc(t.id) + ' \u00b7 ' + (t.active ? 'Aktif' : 'Nonaktif') + '</p></div>' +
+      '</div>';
+    }).join('') : '<div class="empty-state"><strong>Belum ada guru.</strong><p>Tambahkan guru untuk memberikan akses kode guru terpisah.</p></div>';
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
+      topbarMarkup() +
+      '<div class="page-head">' +
+        '<div><div class="page-kicker"><span class="number">Khusus pemilik</span><span>Kelola guru</span></div><h1>Daftar guru.</h1></div>' +
+        '<div class="date-note">Akses pemilik</div>' +
+      '</div>' +
+      '<div class="dashboard-main">' +
+        '<div class="teacher-actions">' +
+          '<button type="button" class="btn btn-primary btn-small" data-action="add-teacher">Tambah guru</button>' +
+          '<button type="button" class="btn btn-ghost btn-small" data-action="back-dashboard">Kembali ke monitoring</button>' +
+        '</div>' +
+        '<section class="panel"><div class="panel-head"><h2>Guru</h2><span class="panel-note">' + list.length + ' guru</span></div>' + rows + '</section>' +
+      '</div>' +
+      footerMarkup() +
+    '</main>';
+    focusMain();
+    if (state.teacherTeachers === null) {
+      loadTeacherTeachers().then(function () { if (state.view === 'teacher-teachers') render(); }).catch(function (error) { showToast(error.message, 'error'); });
+    }
+  }
+
+  function openAddTeacher() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'modal';
+    dialog.innerHTML = '<div class="modal-inner">' +
+      '<h2>Tambah guru</h2>' +
+      '<form data-form="add-teacher">' +
+        '<div class="field"><label for="teacher-name">Nama guru</label><input class="input" id="teacher-name" name="teacher-name" type="text" maxlength="60" required></div>' +
+        '<div class="field"><label for="teacher-code">Kode guru</label><div class="input-wrap"><input class="input" id="teacher-code" name="teacher-code" type="password" autocomplete="new-password" spellcheck="false" minlength="4" required><button type="button" class="input-action" data-action="toggle-secret" data-target="teacher-code" aria-label="Tampilkan kode">Tampilkan</button></div><p class="field-hint">Kode 6 sampai 24 karakter, huruf, angka, atau tanda hubung.</p></div>' +
+        '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="close-modal">Batal</button><button type="submit" class="btn btn-primary">Simpan guru</button></div>' +
+      '</form>' +
+    '</div>';
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    const form = $('[data-form="add-teacher"]', dialog);
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      const name = $('#teacher-name', dialog).value.trim();
+      const code = $('#teacher-code', dialog).value.trim();
+      const btn = $('button[type="submit"]', form);
+      setButtonBusy(btn, true, 'Menyimpan...');
+      api('saveTeacher', state.token, { name: name, code: code }).then(function () {
+        state.teacherTeachers = null;
+        closeDialog(dialog);
+        showToast('Guru ditambahkan.', 'success');
+        if (state.view === 'teacher-teachers') render();
+      }).catch(function (error) {
+        setButtonBusy(btn, false);
+        showToast(error.message, 'error');
+      });
+    });
+  }
+
   function renderDetail() {
     const data = state.detail;
     if (!data) {
@@ -4470,7 +4550,7 @@
       return renderDashboard();
     }
     const attempt = data.attempt;
-    const canReview = data.canReview;
+    const canReview = data.canReview !== false;
     const stats = data.topicStats || [];
     const percent = Math.max(0, Math.min(100, Number(data.score) || 0));
     const isPractice = data.mode === 'practice';
@@ -4479,17 +4559,8 @@
       ? 'Latihan selesai.'
       : data.score >= 80 ? 'Kerja yang kuat.' : data.score >= 60 ? 'Sudah ada fondasi.' : 'Ini titik mulai yang jelas.';
 
-    const modeNote = isPractice
-      ? '<div class="result-mode-note"><strong>Latihan pemahaman.</strong> Pembahasan terbuka otomatis setelah dikumpulkan. Baca langkahnya, lalu ulangi topik yang belum tepat.</div>'
-      : '';
+    const modeNote = '<div class="result-mode-note"><strong>Pembahasan terbuka.</strong> Kunci jawaban dan langkah penyelesaian terbuka setelah dikumpulkan. Baca langkahnya, lalu ulangi topik yang belum tepat.</div>';
 
-    const lockedMarkup = !canReview ? '<div class="locked-panel">' +
-      '<h2>Pembahasan masih terkunci.</h2>' +
-      '<p>Skor dan jawabanmu sudah tersimpan. Kunci jawaban serta langkah penyelesaian akan terbuka setelah guru atau orang tua meninjaunya.</p>' +
-      (data.reviewRequested
-        ? '<p class="status-text is-waiting">Permintaan review sudah dikirim. Tunggu guru atau orang tua membuka pembahasan.</p>'
-        : '<button type="button" class="btn btn-primary btn-small" data-action="request-review" data-attempt="' + esc(attempt.id) + '">Minta kunci pembahasan</button>') +
-    '</div>' : '';
 
     const reviewMarkup = canReview ? '<section class="section-block" aria-labelledby="review-title">' +
       '<div class="section-title-row"><h2 id="review-title">Pembahasan soal</h2><p>Baca langkahnya, lalu coba jelaskan ulang dengan kata-katamu sendiri.</p></div>' +
@@ -4508,7 +4579,6 @@
         '<div class="score-caption"><span>' + esc(formatDuration(data.durationSec)) + ' waktu pengerjaan</span><span>' + esc(formatDateTime(data.submittedAt)) + '</span></div>' +
         modeNote +
         '<section class="section-block" aria-labelledby="stats-title"><div class="section-title-row"><h2 id="stats-title">Ketepatan per topik</h2><p>Topik dengan batang pendek adalah prioritas review.</p></div>' + topicStatsMarkup(stats) + '</section>' +
-        lockedMarkup +
         reviewMarkup +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:32px"><button type="button" class="btn btn-primary" data-action="back-dashboard">Kembali ke ruang belajar</button></div>' +
       '</div>' +
@@ -4817,19 +4887,21 @@
   function handleLogin(form) {
     const role = state.loginRole;
     const isTeacher = role === 'teacher';
+    const isOwner = role === 'owner';
+    const isCodeRole = isTeacher || isOwner;
     const nameInput = $('#login-name');
-    const secretInput = isTeacher ? $('#login-code') : $('#login-secret');
-    const name = isTeacher ? '' : (nameInput ? nameInput.value.trim() : '');
+    const secretInput = isCodeRole ? $('#login-code') : $('#login-secret');
+    const name = isCodeRole ? '' : (nameInput ? nameInput.value.trim() : '');
     const secret = secretInput ? secretInput.value.trim() : '';
     const button = $('button[type="submit"]', form);
 
-    if (!isTeacher && !name) {
+    if (!isCodeRole && !name) {
       state.loginMessage = 'Masukkan nama siswa terlebih dahulu.';
       renderLogin();
       return;
     }
     if (!secret) {
-      state.loginMessage = isTeacher ? 'Masukkan kode guru.' : 'Masukkan PIN.';
+      state.loginMessage = isOwner ? 'Masukkan kode pemilik.' : isTeacher ? 'Masukkan kode guru.' : 'Masukkan PIN.';
       renderLogin();
       return;
     }
@@ -5632,6 +5704,8 @@
     if (action === 'open-teacher-questions') { openTeacherQuestionsView(); return; }
     if (action === 'open-teacher-packages') { openTeacherPackages(); return; }
     if (action === 'open-teacher-reports') { openTeacherReports(); return; }
+    if (action === 'open-teacher-teachers') { openTeacherView('teacher-teachers'); return; }
+    if (action === 'add-teacher') { openAddTeacher(); return; }
     if (action === 'generate-report') { generateReportUI(target.getAttribute('data-report-type') || 'student'); return; }
     if (action === 'join-live') { openJoinLive(); return; }
     if (action === 'start-live-host') { startLiveHost(); return; }

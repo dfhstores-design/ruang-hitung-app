@@ -11,7 +11,7 @@ const APP = {
   TIMEZONE: 'Asia/Jakarta',
   SESSION_SECONDS: 21600,
   MAX_STUDENTS: 40,
-  SETUP_VERSION: '5',
+  SETUP_VERSION: '6',
   DEFAULT_TEACHER_CODE: 'GURU-2049',
   DEFAULT_STUDENT_PIN: '123456',
   DEFAULT_PARENT_PIN: '654321',
@@ -32,7 +32,8 @@ const SHEETS = {
   audit: 'Audit',
   liveSessions: 'LiveSessions',
   liveParticipants: 'LiveParticipants',
-  liveAnswers: 'LiveAnswers'
+  liveAnswers: 'LiveAnswers',
+  teachers: 'Teachers'
 };
 
 const QUESTION_HEADERS = [
@@ -71,6 +72,10 @@ const PACKAGE_HEADERS = [
 const AUDIT_HEADERS = [
   'timestamp', 'actorRole', 'actorStudentId', 'actorName',
   'action', 'entityType', 'entityId', 'detail', 'metadata'
+];
+
+const TEACHER_HEADERS = [
+  'id', 'name', 'codeHash', 'salt', 'active', 'createdAt', 'updatedAt'
 ];
 
 const LIVE_SESSION_HEADERS = [
@@ -118,6 +123,8 @@ function doPost(e) {
     setReviewUnlocked: setReviewUnlocked,
     saveStudent: saveStudent,
     updateTeacherCode: updateTeacherCode,
+    listTeachers: listTeachers,
+    saveTeacher: saveTeacher,
     importQuestions: importQuestions,
     getPackages: getPackages,
     savePackage: savePackage,
@@ -188,6 +195,7 @@ function ensureSetup_() {
       const liveSessions = ss.insertSheet(SHEETS.liveSessions);
       const liveParticipants = ss.insertSheet(SHEETS.liveParticipants);
       const liveAnswers = ss.insertSheet(SHEETS.liveAnswers);
+      const teachers = ss.insertSheet(SHEETS.teachers);
 
       formatHeader_(questions, QUESTION_HEADERS);
       formatHeader_(students, STUDENT_HEADERS);
@@ -199,6 +207,7 @@ function ensureSetup_() {
       formatHeader_(liveSessions, LIVE_SESSION_HEADERS);
       formatHeader_(liveParticipants, LIVE_PARTICIPANT_HEADERS);
       formatHeader_(liveAnswers, LIVE_ANSWER_HEADERS);
+      formatHeader_(teachers, TEACHER_HEADERS);
 
       seedQuestions_(questions);
       seedDefaultStudent_(students);
@@ -230,14 +239,48 @@ function ensureSetup_() {
       }
     }
     migrateV3_(ss);
+    ensureTeachersSheet_(ss);
     props.setProperty('SETUP_VERSION', APP.SETUP_VERSION);
   }
+
+  const teachersSheet = ensureTeachersSheet_(ss);
+  if (teachersSheet.getLastRow() < 2) seedDefaultTeacher_(teachersSheet);
 
   ensureDefaults_(PropertiesService.getScriptProperties());
 }
 
 function ensureDefaults_(props) {
   props.setProperty('CODE_TEACHER', props.getProperty('CODE_TEACHER') || APP.DEFAULT_TEACHER_CODE);
+}
+
+function ensureTeachersSheet_(ss) {
+  let sheet = ss.getSheetByName(SHEETS.teachers);
+  if (!sheet) {
+    sheet = ss.insertSheet(SHEETS.teachers);
+    formatHeader_(sheet, TEACHER_HEADERS);
+  }
+  if (sheet.getLastRow() < 2) {
+    seedDefaultTeacher_(sheet);
+  }
+  return sheet;
+}
+
+function seedDefaultTeacher_(sheet) {
+  if (sheet.getLastRow() >= 2) return;
+  const props = PropertiesService.getScriptProperties();
+  ensureDefaults_(props);
+  const now = new Date().toISOString();
+  const salt = makeSalt_();
+  const code = normalizeCode_(props.getProperty('CODE_TEACHER'));
+  sheet.appendRow([
+    'teacher-1',
+    'Guru',
+    hashPin_(code, salt),
+    salt,
+    true,
+    now,
+    now
+  ]);
 }
 
 function ensureStudentsSheet_(ss) {
@@ -538,10 +581,46 @@ function getTeacherCode_() {
   return props.getProperty('CODE_TEACHER');
 }
 
+function getOwnerCode_() {
+  const props = PropertiesService.getScriptProperties();
+  ensureDefaults_(props);
+  return props.getProperty('CODE_OWNER') || '';
+}
+
+function readTeachers_() {
+  const ss = getSpreadsheet_();
+  const sheet = ensureTeachersSheet_(ss);
+  const values = sheet.getDataRange().getValues();
+  if (values.length < 2) return [];
+  return values.slice(1).map(function (row) {
+    return {
+      id: String(row[0] || ''),
+      name: String(row[1] || ''),
+      codeHash: String(row[2] || ''),
+      salt: String(row[3] || ''),
+      active: row[4] === true || String(row[4]).toLowerCase() === 'true',
+      createdAt: String(row[5] || ''),
+      updatedAt: String(row[6] || '')
+    };
+  }).filter(function (t) { return t.id; });
+}
+
+function verifyTeacherCode_(secret) {
+  const clean = normalizeCode_(secret);
+  const teachers = readTeachers_();
+  for (let i = 0; i < teachers.length; i += 1) {
+    const t = teachers[i];
+    if (!t.active) continue;
+    if (verifyPin_(clean, t.salt, t.codeHash)) return true;
+  }
+  return clean === normalizeCode_(getTeacherCode_());
+}
+
 function roleLabel_(role) {
   if (role === 'student') return 'Siswa';
   if (role === 'parent') return 'Orang tua';
   if (role === 'teacher') return 'Guru';
+  if (role === 'owner') return 'Pemilik';
   return 'Pengguna';
 }
 
@@ -682,11 +761,11 @@ function saveStudent(token, payload) {
 function login(role, name, secret) {
   ensureSetup_();
   const normalizedRole = String(role || '').toLowerCase();
-  if (['student', 'parent', 'teacher'].indexOf(normalizedRole) === -1) {
+  if (['student', 'parent', 'teacher', 'owner'].indexOf(normalizedRole) === -1) {
     throw new Error('Peran login tidak dikenali.');
   }
 
-  const failKey = normalizedRole + ':' + (normalizedRole === 'teacher' ? 'teacher' : normalizeNameKey_(name));
+  const failKey = normalizedRole + ':' + ((normalizedRole === 'teacher' || normalizedRole === 'owner') ? normalizedRole : normalizeNameKey_(name));
   const cache = CacheService.getScriptCache();
   if (cache.get('login_block:' + failKey)) {
     throw new Error('Terlalu banyak percobaan. Tunggu satu menit lalu coba lagi.');
@@ -694,9 +773,18 @@ function login(role, name, secret) {
 
   let student = null;
   if (normalizedRole === 'teacher') {
-    if (normalizeCode_(secret) !== normalizeCode_(getTeacherCode_())) {
+    if (!verifyTeacherCode_(secret)) {
       registerLoginFailure_(failKey);
       throw new Error('Kode guru tidak dikenali.');
+    }
+  } else if (normalizedRole === 'owner') {
+    const storedCode = normalizeCode_(getOwnerCode_());
+    if (!storedCode) {
+      throw new Error('Kode pemilik belum diatur.');
+    }
+    if (normalizeCode_(secret) !== storedCode) {
+      registerLoginFailure_(failKey);
+      throw new Error('Kode pemilik tidak dikenali.');
     }
   } else {
     student = findStudentByName_(name);
@@ -718,16 +806,18 @@ function login(role, name, secret) {
 
   const payload = {
     role: normalizedRole,
-    name: normalizedRole === 'teacher'
-      ? 'Guru'
-      : normalizedRole === 'parent'
+    name: normalizedRole === 'owner'
+      ? 'Pemilik'
+      : normalizedRole === 'teacher'
+        ? 'Guru'
+        : normalizedRole === 'parent'
         ? 'Orang tua ' + student.name
         : student.name,
     studentId: student ? student.id : '',
     studentName: student ? student.name : ''
   };
   const token = createSession_(payload);
-  logActivity_(normalizedRole, 'login', payload.studentName || 'Guru');
+  logActivity_(normalizedRole, 'login', payload.studentName || payload.name);
   audit_({ role: normalizedRole, studentId: student ? student.id : '', name: payload.name }, 'login', 'session', '', 'Login berhasil.');
 
   return {
@@ -776,6 +866,14 @@ function getSession_(token) {
 
 function requireRole_(token, roles) {
   const session = getSession_(token);
+  // Pemilik (owner) punya akses penuh atas peran dewasa (guru/orang tua),
+  // tapi tidak boleh menyamar sebagai siswa (student-only tetap ditolak).
+  if (session.role === 'owner' && roles.indexOf('teacher') !== -1) {
+    return session;
+  }
+  if (session.role === 'owner' && roles.indexOf('parent') !== -1 && roles.indexOf('student') === -1) {
+    return session;
+  }
   if (roles.indexOf(session.role) === -1) {
     throw new Error('Akun ini tidak memiliki akses untuk tindakan tersebut.');
   }
@@ -1532,7 +1630,7 @@ function writeReportSheet_(sheet, padded, title) {
 function generateReport(token, type, studentId) {
   const session = requireRole_(token, ['teacher']);
   const reportType = type === 'class' ? 'class' : 'student';
-  if (reportType === 'class' && session.role !== 'teacher') throw new Error('Rekap kelas hanya untuk guru.');
+  if (reportType === 'class' && session.role !== 'teacher' && session.role !== 'owner') throw new Error('Rekap kelas hanya untuk guru.');
   const targetId = String(studentId || '');
   if (reportType === 'student' && !targetId) throw new Error('Pilih siswa terlebih dahulu.');
 
@@ -1876,7 +1974,18 @@ function endLiveSession(token, sessionId) {
 function getDashboard(token) {
   const session = getSession_(token);
   expireStaleAttempts_();
-  return session.role === 'teacher' ? teacherDashboard_(session) : studentDashboard_(session);
+  if (session.role === 'teacher' || session.role === 'owner') {
+    const data = teacherDashboard_(session);
+    if (session.role === 'owner') {
+      data.role = 'owner';
+      data.roleLabel = 'Pemilik';
+      data.name = 'Pemilik';
+      data.isOwner = true;
+      try { data.teachers = readTeachers_().map(function (t) { return { id: t.id, name: t.name, active: t.active }; }); } catch (e) {}
+    }
+    return data;
+  }
+  return studentDashboard_(session);
 }
 
 function teacherDashboard_(session) {
@@ -2034,7 +2143,7 @@ function buildPackages_(questions, topics) {
 function getStudentDetail(token, studentId) {
   const session = getSession_(token);
   let targetId = String(studentId || '');
-  if (session.role !== 'teacher') targetId = session.studentId;
+  if (session.role !== 'teacher' && session.role !== 'owner') targetId = session.studentId;
   if (!targetId) throw new Error('Siswa tidak ditemukan.');
 
   const student = findStudentById_(targetId);
@@ -2471,7 +2580,7 @@ function getResultData_(session, attemptId) {
   const attempt = attempts.filter(function (a) { return a.id === attemptId; })[0];
   if (!attempt) throw new Error('Latihan tidak ditemukan.');
 
-  if (session.role !== 'teacher' && attempt.studentId !== session.studentId) {
+  if (session.role !== 'teacher' && session.role !== 'owner' && attempt.studentId !== session.studentId) {
     throw new Error('Akun ini tidak memiliki akses ke latihan tersebut.');
   }
   if (session.role === 'student' && attempt.status !== 'submitted') {
@@ -2514,7 +2623,7 @@ function getResultData_(session, attemptId) {
     return item;
   });
 
-  const canReview = session.role !== 'student' || attempt.reviewUnlocked === true || attempt.mode === 'practice';
+  const canReview = session.role !== 'student' || attempt.status === 'submitted';
   const review = canReview ? attempt.questionIds.map(function (qid, index) {
     const question = questions[qid];
     if (!question) return null;
@@ -2599,14 +2708,6 @@ function setReviewUnlocked(token, attemptId, unlocked) {
     }
     if (attempt.status !== 'submitted') throw new Error('Latihan belum dikumpulkan.');
 
-    if (attempt.mode === 'practice') {
-      return {
-        reviewUnlocked: true,
-        unlockedAt: attempt.unlockedAt || '',
-        unlockedBy: attempt.unlockedBy || 'Otomatis (latihan)'
-      };
-    }
-
     const shouldUnlock = Boolean(unlocked);
     attempt.reviewUnlocked = shouldUnlock;
     attempt.unlockedAt = shouldUnlock ? new Date().toISOString() : '';
@@ -2626,7 +2727,7 @@ function setReviewUnlocked(token, attemptId, unlocked) {
 }
 
 function updateTeacherCode(token, code) {
-  const session = requireRole_(token, ['teacher']);
+  const session = requireRole_(token, ['teacher', 'owner']);
   const clean = normalizeCode_(code);
   if (!/^[A-Z0-9-]{6,24}$/.test(clean)) {
     throw new Error('Kode guru harus 6 sampai 24 karakter, hanya huruf, angka, atau tanda hubung.');
@@ -2635,6 +2736,55 @@ function updateTeacherCode(token, code) {
   logActivity_(session.role, 'update_teacher_code', 'Kode guru diperbarui.');
   audit_(session, 'update_teacher_code', 'settings', '', 'Kode guru diperbarui.');
   return { teacherCode: clean };
+}
+
+function listTeachers(token) {
+  const session = requireRole_(token, ['owner']);
+  const rows = readTeachers_().map(function (t) {
+    return { id: t.id, name: t.name, active: t.active, createdAt: t.createdAt, updatedAt: t.updatedAt };
+  });
+  audit_(session, 'list_teachers', 'teacher', '', 'Daftar guru dibaca.');
+  return { teachers: rows };
+}
+
+function saveTeacher(token, payload) {
+  const session = requireRole_(token, ['owner']);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const data = payload || {};
+    const name = sanitizeName_(data.name) || '';
+    const code = normalizeCode_(data.code);
+    const id = String(data.id || '').trim();
+    if (!name) throw new Error('Nama guru wajib diisi.');
+    if (!/^[A-Z0-9-]{6,24}$/.test(code)) {
+      throw new Error('Kode guru harus 6 sampai 24 karakter, hanya huruf, angka, atau tanda hubung.');
+    }
+    const ss = getSpreadsheet_();
+    const sheet = ensureTeachersSheet_(ss);
+    const now = new Date().toISOString();
+    if (id) {
+      const teachers = readTeachers_();
+      const idx = teachers.map(function (t) { return t.id; }).indexOf(id);
+      if (idx === -1) throw new Error('Guru tidak ditemukan.');
+      const salt = teachers[idx].salt || makeSalt_();
+      const rowIndex = idx + 2;
+      sheet.getRange(rowIndex, 1, 1, TEACHER_HEADERS.length).setValues([[
+        id, name, hashPin_(code, salt), salt,
+        data.active === false ? false : true,
+        teachers[idx].createdAt || now, now
+      ]]);
+      audit_(session, 'save_teacher', 'teacher', id, 'Guru diperbarui: ' + name);
+      return { id: id, updated: true };
+    }
+    const newId = 'teacher-' + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+    const salt = makeSalt_();
+    sheet.appendRow([newId, name, hashPin_(code, salt), salt, true, now, now]);
+    audit_(session, 'save_teacher', 'teacher', newId, 'Guru ditambahkan: ' + name);
+    return { id: newId, created: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function importQuestions(token, rows, replace) {
@@ -2802,11 +2952,9 @@ function finalizeAttempt_(attempt, reason) {
   attempt.score = attempt.totalQuestions ? Math.round((correct / attempt.totalQuestions) * 100) : 0;
   attempt.durationSec = maxSeconds ? Math.min(maxSeconds, elapsed) : elapsed;
 
-  if (attempt.mode === 'practice') {
-    attempt.reviewUnlocked = true;
-    attempt.unlockedAt = now.toISOString();
-    attempt.unlockedBy = 'Otomatis (latihan)';
-  }
+  attempt.reviewUnlocked = true;
+  attempt.unlockedAt = now.toISOString();
+  attempt.unlockedBy = 'Otomatis';
 
   updateAttemptRow_(attempt);
   logActivity_('student', 'submit', attempt.packageTitle + ', skor ' + attempt.score + ' (' + reason + ').');
@@ -3055,7 +3203,7 @@ function setAnswerFlag(token, attemptId, questionId, flagged, note) {
   const attempts = readAttempts_();
   const attempt = attempts.filter(function (a) { return a.id === attemptId; })[0];
   if (!attempt) throw new Error('Latihan tidak ditemukan.');
-  if (session.role !== 'teacher' && attempt.studentId !== session.studentId) {
+  if (session.role !== 'teacher' && session.role !== 'owner' && attempt.studentId !== session.studentId) {
     throw new Error('Akun ini tidak memiliki akses ke latihan tersebut.');
   }
   if (attempt.status !== 'submitted') throw new Error('Kumpulkan latihan terlebih dahulu.');
