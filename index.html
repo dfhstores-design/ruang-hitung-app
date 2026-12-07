@@ -4,77 +4,437 @@
   <base target="_top">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#2563EB">
+  <meta name="theme-color" content="#1E5631">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Ruang Hitung">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <title>Ruang Hitung - Latihan Matematika Kelas 9</title>
+  <meta name="apple-mobile-web-app-title" content="Ruang Belajar">
+  <title>Ruang Belajar - Belajar · Latihan · TKA</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23F7F1E3'/><polygon points='32,14 55,25 32,36 9,25' fill='%231C5B43'/><path d='M21.5 30.8v7.2c0 3.6 4.7 6.5 10.5 6.5s10.5-2.9 10.5-6.5v-7.2L32 35.6z' fill='%23123C2C'/><path d='M55 25v9' stroke='%23C9502B' stroke-width='3' stroke-linecap='round'/><circle cx='55' cy='37.5' r='2.8' fill='%23C9502B'/><path d='M32 50.5c-4.2-2.7-8.8-2.7-13-.8v6.6c4.2-1.9 8.8-1.9 13 .8 4.2-2.7 8.8-2.7 13-.8v-6.6c-4.2-1.9-8.8-1.9-13 .8z' fill='%23C9502B'/></svg>" />
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       color-scheme: light;
-      --paper: #EFF6FF;
+      /* Tema B (disetujui): hijau hutan + oranye bata. (Teal tema A JANGAN dipakai di sini.) */
+      --teal: #1E5631;
+      --teal-dark: #123B21;
+      --teal-soft: #DDEBD9;
+      --coral: #C1502E;
+      --coral-soft: #F8E4D6;
+      --coral-dark: #A83E1F;
+      --sun: #D9A441;
+      --sun-soft: #F7ECD2;
+      --phone-bg: #F6F1E6;
+      --paper: #F6F1E6;
       --surface: #FFFFFF;
-      --surface-2: #F1F5FD;
-      --ink: #0F172A;
-      --ink-muted: #475569;
-      --line: #E4ECFC;
-      --line-strong: #CBD5E1;
-      --accent: #2563EB;
-      --accent-hover: #1D4ED8;
+      --surface-2: #F2EFE9;
+      --ink: #1A2421;
+      --ink-muted: #5F6F68;
+      --line: #E7E0CF;
+      --line-strong: #DDD6C7;
+      --accent: #1E5631;
+      --accent-hover: #123B21;
       --accent-ink: #FFFFFF;
-      --accent-soft: #DBEAFE;
-      --secondary: #F59E0B;
-      --secondary-ink: #0F172A;
+      --accent-soft: #DDEBD9;
+      --secondary: #C1502E;
+      --secondary-hover: #A83E1F;
+      --secondary-ink: #FFFFFF;
       --pink: #EC4899;
-      --success: #15803D;
-      --success-bg: #DCFCE7;
-      --danger: #DC2626;
-      --danger-bg: #FEE2E2;
-      --focus: #2563EB;
-      --hero-bg: #1D4ED8;
+      --success: #2E9E5B;
+      --success-bg: #E6F4F0;
+      --danger: #D64545;
+      --danger-bg: #FDECEC;
+      --danger-ink: #FFFFFF;
+      --focus: #1E5631;
+      --hero-bg: #123B21;
       --hero-ink: #FFFFFF;
-      --hero-muted: #DBEAFE;
-      --shadow: 0 10px 24px rgba(15, 23, 42, 0.10);
-      --shadow-soft: 0 2px 0 rgba(15, 23, 42, 0.05), 0 8px 20px rgba(37, 99, 235, 0.10);
-      --radius-lg: 20px;
+      --hero-muted: #F8E4D6;
+      --shadow: 0 20px 50px rgba(26, 36, 33, .14);
+      --shadow-soft: 0 1px 3px rgba(26, 36, 33, .06);
+      --radius-lg: 18px;
       --radius-md: 16px;
-      --radius-sm: 12px;
-      --font-display: "Baloo 2", "Atkinson Hyperlegible", sans-serif;
-      --font-body: "Atkinson Hyperlegible", "Segoe UI", Tahoma, sans-serif;
+      --radius-sm: 14px;
+      --font-display: "Plus Jakarta Sans", sans-serif;
+      --font-body: "Plus Jakarta Sans", sans-serif;
+      --font-mono: "JetBrains Mono", monospace;
+      /* Token interior (awalan --p-*) — dipakai komponen aplikasi, per token-mockup-untuk-v15.md */
+      --p-bg: #F6F1E6;
+      --p-surface: #FFFFFF;
+      --p-ink: #1A2421;
+      --p-muted: #5F6F68;
+      --p-faint: #8A968F;
+      --p-line: #E7E0CF;
+      --p-track: #ECE7D9;
+      --p-letter: #F2EFE9;
+      --p-link: #1E5631;
+      --p-tag-ink: #9A3412;
+      --p-correct-bg: #E6F4F0;
+      --p-timer-bg: #1A2421;
+      --p-timer-ink: #FFFFFF;
+      --p-chipon-bg: #1A2421;
+      --p-chipon-ink: #FFFFFF;
     }
 
     [data-theme="dark"] {
       color-scheme: dark;
-      --paper: #0B1526;
-      --surface: #16233A;
-      --surface-2: #1E2F4A;
-      --ink: #F1F5F9;
-      --ink-muted: #CBD5E1;
-      --line: #2A3B57;
-      --line-strong: #475569;
-      --accent: #60A5FA;
-      --accent-hover: #93C5FD;
-      --accent-ink: #0F172A;
-      --accent-soft: #1E3A5F;
-      --secondary: #FBBF24;
-      --secondary-ink: #0F172A;
+      /* Tema B mode gelap */
+      --teal: #3E9B6A;
+      --teal-dark: #256B47;
+      --teal-soft: #1C3A2A;
+      --coral: #E07A4A;
+      --coral-soft: #40251A;
+      --coral-dark: #C96A3F;
+      --sun: #D9A441;
+      --sun-soft: #3D3312;
+      --phone-bg: #121915;
+      --paper: #121915;
+      --surface: #1E2924;
+      --surface-2: #212B27;
+      --ink: #EDF3EF;
+      --ink-muted: #A9B8B0;
+      --line: #33423B;
+      --line-strong: #3D4A44;
+      --accent: #3E9B6A;
+      --accent-hover: #4CC2AC;
+      --accent-ink: #131A17;
+      --accent-soft: #1C3A2A;
+      --secondary: #E07A4A;
+      --secondary-hover: #C96A3F;
+      --secondary-ink: #131A17;
       --pink: #F472B6;
       --success: #4ADE80;
-      --success-bg: #14532D;
+      --success-bg: #17352C;
       --danger: #F87171;
       --danger-bg: #450A0A;
-      --focus: #93C5FD;
-      --hero-bg: #1E3A8A;
-      --hero-ink: #FFFFFF;
-      --hero-muted: #BFDBFE;
-      --shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-      --shadow-soft: 0 2px 0 rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.30);
+      --danger-ink: #450A0A;
+      --focus: #4CC2AC;
+      --hero-bg: #1C3A2A;
+      --hero-ink: #EDF3EF;
+      --hero-muted: #A9B8B0;
+      --shadow: 0 20px 50px rgba(0, 0, 0, .5);
+      --shadow-soft: 0 1px 3px rgba(0, 0, 0, .35);
+      /* Token interior mode gelap */
+      --p-bg: #121915;
+      --p-surface: #1E2924;
+      --p-ink: #EDF3EF;
+      --p-muted: #A9B8B0;
+      --p-faint: #8CA096;
+      --p-line: #33423B;
+      --p-track: #2B3831;
+      --p-letter: #2B3831;
+      --p-link: #4CC2AC;
+      --p-tag-ink: #FFB59D;
+      --p-correct-bg: #17352C;
+      --p-timer-bg: #EDF3EF;
+      --p-timer-ink: #131A17;
+      --p-chipon-bg: #EDF3EF;
+      --p-chipon-ink: #131A17;
+    }
+
+    /* Typography & sizing */
+    body {
+      font-family: var(--font-body);
+      font-size: 15px;
+      color: var(--ink);
+      background: var(--paper);
+      line-height: 1.45;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      font-family: var(--font-body);
+      letter-spacing: 0;
+    }
+    .wordmark-name {
+      font-family: var(--font-body);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: baseline;
+      gap: 0;
+    }
+    .wordmark-accent {
+      color: var(--secondary);
+      margin-left: 6px;
+    }
+    .wordmark-note {
+      color: var(--ink-muted);
+      font-size: 12.5px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      margin-left: 8px;
+    }
+    .btn {
+      border-radius: var(--radius-sm);
+      min-height: 44px;
+      padding: 10px 20px;
+      font-size: 14.5px;
+      font-weight: 700;
+      border-width: 2px;
+      box-shadow: 0 1px 3px rgba(26, 36, 33, .08);
+      line-height: 1.2;
+    }
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+      border-width: 2px;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--accent);
+      color: var(--accent);
+      border-width: 2px;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-2);
+      border-color: var(--accent-hover);
+      color: var(--accent-hover);
+    }
+    .btn-amber {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: var(--accent-ink);
+      border-width: 2px;
+    }
+    .btn-amber:hover:not(:disabled) {
+      background: var(--secondary-hover);
+      border-color: var(--secondary-hover);
+      filter: none;
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--ink-muted);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+    .btn-danger {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: var(--accent-ink);
+    }
+    .btn-small {
+      min-height: 40px;
+      padding: 8px 13px;
+      font-size: 12px;
+    }
+    .field {
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+    .field label, .field-label {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+    .input {
+      width: 100%;
+      min-height: 46px;
+      padding: 11px 14px;
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 15px;
+    }
+    .input:focus {
+      border-color: var(--accent);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(30, 86, 49, .25);
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: clamp(18px, 3vw, 26px);
+      box-shadow: var(--shadow-soft);
+    }
+    .panel-head h2 {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .exam-card {
+      border-radius: var(--radius-lg);
+    }
+    .exam-card.is-primary {
+      background: var(--hero-bg);
+      border-color: var(--hero-bg);
+      color: var(--hero-ink);
+    }
+    .reminder-panel {
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .topbar {
+      border-bottom: 1px solid var(--line);
+    }
+    .role-chip {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+    .page-head h1 {
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .page-kicker {
+      color: var(--ink-muted);
+    }
+    .page-kicker .number {
+      color: var(--accent);
+      font-family: var(--font-body);
+      font-weight: 700;
+    }
+    .footer-note {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    /* Kartu Pembuat & Dukung */
+    .creator-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 1px 3px rgba(26, 36, 33, .06);
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .creator-card-full {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(26, 36, 33, .06);
+      margin-top: 18px;
+    }
+    .creator-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .creator-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--secondary);
+      color: var(--accent-ink);
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .creator-card-full .creator-avatar {
+      width: 40px;
+      height: 40px;
+      font-size: 15px;
+    }
+    .creator-info {
+      flex: 1;
+    }
+    .creator-name {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--ink);
+      margin: 0;
+    }
+    .creator-role {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+    .creator-note {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+    .creator-btn {
+      background: var(--secondary);
+      border: 2px solid var(--secondary);
+      color: var(--accent-ink);
+      min-height: 44px;
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 13.5px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 1px 3px rgba(26, 36, 33, .08);
+      transition: filter 120ms ease;
+    }
+    .creator-btn:hover {
+      background: var(--secondary-hover);
+      border-color: var(--secondary-hover);
+      filter: none;
+    }
+    /* Mobile adjustments */
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: 18px 16px 70px;
+      }
+      .wordmark-name {
+        font-size: 17px;
+        font-weight: 800;
+      }
+      .wordmark-note {
+        font-size: 10px;
+        letter-spacing: .14em;
+      }
+      .page-head h1 {
+        font-size: 24px;
+        font-weight: 800;
+      }
+      .panel-head h2, .section-title-row h2, .quick-practice h2 {
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .topic-row h3, .history-main h3, .reminder-panel h2 {
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .topic-row p, .history-main p, .reminder-panel p, .panel-note, .field-hint, .data-footnote {
+        font-size: 12px;
+      }
+      .btn, .creator-btn {
+        font-size: 13.5px;
+        padding: 10px;
+      }
+      .input {
+        font-size: 15px;
+        min-height: 46px;
+      }
+      .field label, .field-label {
+        font-size: 13.5px;
+      }
+      .topbar {
+        min-height: 44px;
+        padding-bottom: 12px;
+        margin-bottom: 24px;
+      }
+      .creator-card {
+        padding: 12px;
+      }
     }
 
     *,
@@ -204,17 +564,29 @@
       margin-bottom: clamp(24px, 4vw, 40px);
     }
 
-    .wordmark {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 10px;
-      border: 0;
-      background: transparent;
-      padding: 8px 0;
-      cursor: pointer;
-      text-align: left;
-      min-height: 44px;
-    }
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  cursor: pointer;
+  text-align: left;
+  min-height: 44px;
+}
+
+.wordmark-mark {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+}
+
+.wordmark-mark svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
 
     .wordmark-name {
       font-family: var(--font-display);
@@ -280,7 +652,7 @@
       background: var(--accent);
       border-color: var(--accent);
       color: var(--accent-ink);
-      box-shadow: 0 3px 0 #1E40AF;
+      box-shadow: 0 3px 0 var(--teal-dark);
     }
 
     .btn-primary:active:not(:disabled) {
@@ -306,7 +678,7 @@
       background: var(--secondary);
       border-color: var(--secondary);
       color: var(--secondary-ink);
-      box-shadow: 0 3px 0 #B45309;
+      box-shadow: 0 3px 0 var(--coral-dark);
     }
 
     .btn-amber:hover:not(:disabled) {
@@ -330,7 +702,7 @@
     .btn-danger {
       background: var(--danger);
       border-color: var(--danger);
-      color: #FFF9EE;
+      color: var(--danger-ink);
     }
 
     .btn-danger:hover:not(:disabled) {
@@ -461,17 +833,15 @@
     }
 
     .boot-mark {
-      width: 56px;
-      height: 56px;
-      border: 1px solid var(--line-strong);
-      border-radius: 8px;
-      display: grid;
-      place-items: center;
+      width: 72px;
+      height: 72px;
       margin: 0 auto 18px;
-      font-family: var(--font-display);
-      font-size: 1.35rem;
-      color: var(--accent);
-      background: var(--surface);
+    }
+
+    .boot-mark svg {
+      display: block;
+      width: 72px;
+      height: 72px;
     }
 
     .boot-text {
@@ -839,7 +1209,8 @@
     }
 
     .section-title-row h2 {
-      font-size: clamp(1.45rem, 2.6vw, 1.9rem);
+      font-size: 20px;
+      font-weight: 700;
       margin: 0;
     }
 
@@ -1178,16 +1549,16 @@
 
     .bar {
       grid-column: 1 / -1;
-      height: 7px;
-      background: var(--line);
-      border-radius: 2px;
+      height: 8px;
+      background: var(--p-track);
+      border-radius: 999px;
       overflow: hidden;
     }
 
     .bar span {
       display: block;
       height: 100%;
-      background: var(--accent);
+      background: var(--secondary);
     }
 
     .review-list {
@@ -1357,7 +1728,8 @@
     }
 
     .result-hero h1 {
-      font-size: clamp(1.9rem, 4vw, 3rem);
+      font-size: 30px;
+      font-weight: 800;
       margin-bottom: 8px;
     }
 
@@ -1369,8 +1741,9 @@
 
     .score-display {
       text-align: right;
-      border: 3px solid var(--pink);
+      border: 1px solid var(--line-strong);
       border-radius: var(--radius-lg);
+      background: var(--surface);
       padding: clamp(12px, 2vw, 18px);
     }
 
@@ -1390,9 +1763,9 @@
     }
 
     .score-bar {
-      height: 10px;
+      height: 8px;
       border-radius: 999px;
-      background: var(--line);
+      background: var(--p-track);
       overflow: hidden;
       margin: 20px 0 6px;
     }
@@ -1400,7 +1773,12 @@
     .score-bar span {
       display: block;
       height: 100%;
-      background: var(--accent);
+      background: var(--secondary);
+    }
+
+    [data-theme="dark"] .bar,
+    [data-theme="dark"] .score-bar {
+      background: var(--p-track);
     }
 
     .score-caption {
@@ -1462,20 +1840,44 @@
       margin-bottom: 9px;
     }
 
-    .quiz-label {
-      color: var(--ink-muted);
-      font-size: 0.82rem;
+    .quiz-back {
+      background: none;
+      border: none;
+      color: var(--ink);
+      font-size: 1.4rem;
+      line-height: 1;
+      padding: 0;
+      cursor: pointer;
+      flex: 0 0 auto;
     }
 
-    .quiz-label strong {
+    .quiz-back:hover {
+      color: var(--accent);
+    }
+
+    .quiz-title {
       color: var(--ink);
-      font-size: 0.95rem;
+      font-size: 14.5px;
+      font-weight: 700;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .quiz-chip {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: var(--radius-sm);
+      padding: 5px 9px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      white-space: nowrap;
     }
 
     .timer {
       font-variant-numeric: tabular-nums;
       font-weight: 700;
-      font-size: 0.95rem;
+      font-size: 0.86rem;
       border: 1px solid var(--line-strong);
       border-radius: var(--radius-sm);
       padding: 5px 9px;
@@ -1484,9 +1886,9 @@
     }
 
     .timer.is-urgent {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--ink);
+      border-color: var(--danger);
+      background: var(--danger-bg);
+      color: var(--danger);
     }
 
     .timer .timer-note {
@@ -1496,17 +1898,39 @@
       margin-right: 5px;
     }
 
+    .quiz-no-timer {
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      padding: 5px 9px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 0.86rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .quiz-progress-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
     .progress-track {
-      height: 5px;
-      border-radius: 2px;
-      background: var(--line);
+      height: 8px;
+      border-radius: 999px;
+      background: var(--p-track);
       overflow: hidden;
     }
 
     .progress-track span {
       display: block;
       height: 100%;
-      background: var(--accent);
+      background: var(--secondary);
+      border-radius: 999px;
     }
 
     .quiz-card {
@@ -1523,7 +1947,7 @@
       gap: 12px;
       flex-wrap: wrap;
       color: var(--ink-muted);
-      font-size: 0.84rem;
+      font-size: 12px;
       margin-bottom: 18px;
     }
 
@@ -1535,8 +1959,9 @@
 
     .question-text {
       font-family: var(--font-display);
-      font-size: clamp(1.28rem, 2.6vw, 1.7rem);
-      line-height: 1.48;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.5;
       margin-bottom: 24px;
       overflow-wrap: anywhere;
     }
@@ -1551,16 +1976,16 @@
 
     .answer-option {
       position: relative;
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 12px;
-      align-items: start;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
       min-height: 56px;
-      padding: 12px 14px;
-      border: 1px solid var(--line-strong);
-      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      border: 1.5px solid var(--line-strong);
+      border-radius: 10px;
       background: var(--surface);
       cursor: pointer;
+      font-weight: 600;
       transition: background-color 120ms ease, border-color 120ms ease;
     }
 
@@ -1593,13 +2018,14 @@
     .option-letter {
       display: grid;
       place-items: center;
-      width: 30px;
-      height: 30px;
-      border: 1px solid var(--line-strong);
-      border-radius: 50%;
-      font-weight: 700;
-      font-size: 0.85rem;
-      color: var(--ink-muted);
+      width: 24px;
+      height: 24px;
+      border: 1.5px solid var(--line-strong);
+      border-radius: 7px;
+      background: var(--p-letter);
+      font-weight: 800;
+      font-size: 11.5px;
+      color: var(--ink);
       flex: 0 0 auto;
     }
 
@@ -1616,42 +2042,181 @@
 
     .quiz-save-status {
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
       min-height: 24px;
       color: var(--ink-muted);
-      font-size: 0.82rem;
+      font-size: 12px;
+      text-align: center;
     }
 
     .quiz-save-status .saved {
       color: var(--success);
     }
 
-    .quiz-footer {
+    .quiz-shell .quiz-footer {
       position: sticky;
       bottom: 0;
       z-index: 19;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
+      flex-direction: column;
       gap: 10px;
-      flex-wrap: wrap;
       background: var(--paper);
       border-top: 1px solid var(--line-strong);
       padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
       margin-top: 18px;
     }
 
-    .quiz-footer-group {
+    .quiz-shell .quiz-footer-group {
       display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
+      gap: 10px;
     }
 
-    .quiz-footer .btn {
-      min-width: 44px;
+    .quiz-shell .quiz-footer-group:last-child .btn {
+      flex: 1;
+      min-height: 44px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+    }
+
+    .quiz-shell .quiz-footer .btn-secondary {
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      background: var(--surface);
+    }
+
+    .quiz-shell .quiz-footer .btn-secondary:hover {
+      background: var(--accent-soft);
+    }
+
+    .quiz-shell .quiz-footer .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: none;
+    }
+
+    .quiz-shell .quiz-footer .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .quiz-shell .quiz-footer .btn[data-action$="-ragu"] {
+      flex: 0 1 auto;
+    }
+
+    .tipe-note {
+      font-size: 0.93rem;
+      color: var(--ink-muted);
+      margin: 0 0 10px;
+    }
+
+    .tka-stimulus {
+      background: var(--surface-2);
+      border-left: 4px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin: 12px 0;
+    }
+
+    .tka-stimulus h2 {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin: 0 0 6px;
+    }
+
+    .tka-stimulus p {
+      margin: 0;
+      white-space: pre-wrap;
+      line-height: 1.55;
+      font-size: 0.95rem;
+    }
+
+    [data-theme="dark"] .quiz-top {
+      background: var(--paper);
+      border-bottom-color: var(--line-strong);
+    }
+
+    [data-theme="dark"] .quiz-title {
+      color: var(--ink);
+    }
+
+    [data-theme="dark"] .quiz-back {
+      color: var(--ink);
+    }
+
+    [data-theme="dark"] .quiz-chip,
+    [data-theme="dark"] .timer,
+    [data-theme="dark"] .quiz-no-timer {
+      background: var(--surface);
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+
+    [data-theme="dark"] .timer.is-urgent {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    [data-theme="dark"] .progress-track {
+      background: var(--p-track);
+    }
+
+    [data-theme="dark"] .answer-option {
+      background: var(--surface);
+      border-color: var(--line-strong);
+    }
+
+    [data-theme="dark"] .answer-option.is-selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    [data-theme="dark"] .option-letter {
+      background: var(--p-letter);
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+
+    [data-theme="dark"] .answer-option.is-selected .option-letter {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    [data-theme="dark"] .quiz-save-status {
+      color: var(--ink-muted);
+    }
+
+    [data-theme="dark"] .tipe-note {
+      color: var(--ink-muted);
+    }
+
+    [data-theme="dark"] .tka-stimulus {
+      background: var(--surface-2);
+      border-left-color: var(--accent);
+    }
+
+    [data-theme="dark"] .tka-stimulus h2 {
+      color: var(--accent);
+    }
+
+    [data-theme="dark"] .quiz-shell .quiz-footer .btn-secondary {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--surface);
+    }
+
+    [data-theme="dark"] .quiz-shell .quiz-footer .btn-secondary:hover {
+      background: var(--accent-soft);
+    }
+
+    [data-theme="dark"] .quiz-shell .quiz-footer .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
     }
 
     .modal {
@@ -1686,9 +2251,24 @@
     .modal-actions {
       display: flex;
       justify-content: flex-end;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
       margin-top: 22px;
+    }
+
+    .dashboard-main .modal-actions .btn {
+      min-height: 44px;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 24px;
+    }
+
+    .result-actions .btn {
+      min-height: 44px;
     }
 
     .question-map {
@@ -1857,7 +2437,8 @@
         max-width: 13ch;
       }
 
-      .formula-list {
+      .formula-list,
+      .cover-mapel-list {
         display: none;
       }
 
@@ -1963,7 +2544,7 @@
       }
 
       .question-text {
-        font-size: clamp(1.2rem, 5.5vw, 1.45rem);
+        font-size: 15px;
       }
 
       .review-item summary {
@@ -2002,7 +2583,7 @@
       }
     }
   
-    /* Ruang Hitung v2 additions */
+    /* Ruang Belajar v2 additions */
     .role-tabs {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2409,7 +2990,7 @@
       border-radius: var(--radius-sm);
       padding: 5px 9px;
       background: var(--surface);
-      color: var(--ink-muted);
+      color: var(--ink);
       font-size: 0.86rem;
       font-weight: 700;
       white-space: nowrap;
@@ -3012,9 +3593,9 @@
         margin-bottom: 12px;
       }
 
-      .section-title-row h2 {
-        font-size: 1.35rem;
-      }
+.section-title-row h2 {
+  font-size: 20px;
+}
 
       .section-title-row p {
         font-size: 0.82rem;
@@ -3152,11 +3733,11 @@
         padding: 18px 16px;
       }
 
-      .modal-actions {
-        flex-direction: column-reverse;
-        align-items: stretch;
-        gap: 8px;
-      }
+.modal-actions {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 10px;
+}
 
       .modal-actions .btn {
         width: 100%;
@@ -3257,7 +3838,8 @@
         margin-bottom: 12px;
       }
 
-      .formula-list {
+      .formula-list,
+      .cover-mapel-list {
         display: none;
       }
 
@@ -3284,14 +3866,293 @@
   justify-content: flex-end;
 }
 
+  .tka-stimulus {
+    background: var(--surface-2);
+    border-left: 4px solid var(--accent);
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin: 12px 0;
+  }
+  .tka-stimulus h2 {
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    margin: 0 0 6px;
+  }
+  .tka-stimulus p {
+    margin: 0;
+    white-space: pre-wrap;
+    line-height: 1.55;
+    font-size: 0.95rem;
+  }
+  .tka-kategori-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tka-kategori-row:last-child {
+    border-bottom: none;
+  }
+  .tka-kategori-statement {
+    font-size: 0.95rem;
+    line-height: 1.4;
+    flex: 1;
+  }
+  .tka-kategori-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .tka-kategori-actions .btn {
+    min-width: 70px;
+  }
+  .tka-kategori-actions .btn.is-selected {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  .tka-kategori-actions .btn.btn-small.is-selected {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  .kategori-label {
+    font-size: 0.95rem;
+    line-height: 1.4;
+    flex: 1;
+  }
+  .kategori-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .kategori-actions .btn {
+    min-width: 70px;
+  }
+  .kategori-actions .btn.is-selected {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: var(--accent);
+  }
+  .tka-rapor {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+.tka-rapor-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+  .map-button.is-ragu {
+    border: 2px solid var(--sun);
+    color: var(--sun);
+    text-decoration: underline;
+  }
+  .alert-error {
+    border-color: var(--danger);
+    border-left-color: var(--danger);
+    background: var(--danger-bg);
+  }
+  .result-review-item {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+.result-review-item h3 {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+  .result-review-item p {
+    margin: 4px 0;
+    font-size: 0.93rem;
+  }
+  .result-note {
+    font-size: 0.93rem;
+    color: var(--muted);
+    margin: 8px 0 0;
+  }
+  .start-warning {
+    border-left: 4px solid var(--warn, var(--sun));
+    background: var(--surface-2);
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 0.93rem;
+  }
+  .tipe-note {
+    font-size: 0.93rem;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+  .latihan-mode-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+    margin-top: 12px;
+  }
+  .latihan-mode-grid .exam-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .latihan-mode-grid .exam-card.is-locked {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  .latihan-bab-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line-soft, var(--line));
+    cursor: pointer;
+    font-size: 0.93rem;
+  }
+  .latihan-bab-check input[type="checkbox"],
+  .latihan-bab-check input[type="radio"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    flex-shrink: 0;
+  }
+  .latihan-bab-check small {
+    color: var(--muted);
+  }
+
+  /* === B1: Komponen baru === */
+  .greeting-row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+  .greeting-title { font-size: 17px; font-weight: 800; color: var(--ink); margin: 0; }
+  .greeting-sub { font-size: 12px; color: var(--ink-muted); margin: 4px 0 0; }
+  .avatar-circle { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .avatar-circle.large { width: 44px; height: 44px; font-size: 18px; }
+  .pa-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: 0 1px 3px rgba(26,36,33,.06); margin-top: 12px; }
+  .row-between { display: flex; justify-content: space-between; align-items: center; }
+  .pa-title { font-weight: 700; font-size: 13px; color: var(--ink); }
+  .pa-percent { font-weight: 700; color: var(--sun); }
+  .pa-progress { height: 8px; background: var(--p-track); border-radius: 999px; margin-top: 8px; overflow: hidden; }
+  .pa-progress-fill { height: 8px; background: var(--secondary); border-radius: 999px; }
+  .pa-sub { font-size: 12px; color: var(--ink-muted); margin-top: 8px; }
+  .section-title-14 { font-size: 14px; font-weight: 700; color: var(--ink); margin: 18px 0 10px; }
+  .mapel-grid { display: grid; gap: 12px; }
+  .mapel-card { display: flex; align-items: center; gap: 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; box-shadow: 0 1px 3px rgba(26,36,33,.06); cursor: pointer; }
+  .mapel-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .mapel-info { flex: 1; }
+  .mapel-info strong { font-weight: 700; }
+  .mapel-info span { font-size: 12px; color: var(--ink-muted); display: block; }
+  .mapel-chip { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .chip-lanjut { background: var(--accent-soft); color: var(--accent); }
+  .chip-mulai { background: var(--surface-2); color: var(--ink-muted); }
+  .profile-identity { display: flex; gap: 12px; align-items: center; }
+  .profile-name { font-size: 14.5px; font-weight: 700; }
+  .profile-sub { font-size: 12px; color: var(--ink-muted); }
+  .settings-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 4px 14px; }
+  .settings-row { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 12px 0; background: none; border: none; font: inherit; text-align: left; cursor: pointer; }
+  .settings-row + .settings-row { border-top: 1px solid var(--line); }
+  .chevron { font-weight: 700; color: var(--ink-muted); }
+  .tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1000; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 8px 14px; display: flex; justify-content: space-around; align-items: center; }
+  .tabbar-item { display: flex; flex-direction: column; align-items: center; gap: 4px; background: transparent; border: none; cursor: pointer; color: var(--p-faint); font-size: 10px; font-weight: 700; padding: 4px 6px; }
+  .tabbar-item.is-active { color: var(--accent); }
+  .tabbar-icon { width: 19px; height: 19px; }
+  .tabbar-label { font-size: 10px; font-weight: 700; }
+
+  /* === Fase 1 (Tema B): komponen mockup + override gelap eksplisit === */
+  html[data-fontscale="small"] body { font-size: 14px; }
+  html[data-fontscale="large"] body { font-size: 16.5px; }
+
+  /* Kartu target Beranda (mockup): latar hijau hutan gelap, teks putih */
+  .target-card { background: var(--teal-dark); color: #FFFFFF; border-radius: 20px; padding: 16px; margin-top: 12px; position: relative; overflow: hidden; }
+  .target-card::after { content: ""; position: absolute; width: 130px; height: 130px; border: 22px solid rgba(255,255,255,.08); border-radius: 50%; top: -46px; right: -46px; pointer-events: none; }
+  .target-card h2 { font-size: 15px; font-weight: 800; color: #FFFFFF; margin: 0 0 4px; }
+  .target-card .target-sub { font-size: 12.5px; color: rgba(255,255,255,.85); margin: 0 0 12px; }
+  .target-counts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .target-count { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 8px 10px; min-width: 74px; }
+  .target-count .num { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: #FFFFFF; display: block; }
+  .target-count .lbl { font-size: 11.5px; color: rgba(255,255,255,.85); display: block; }
+  .target-card .btn-light { background: #FFFFFF; color: var(--teal-dark); border-radius: 12px; padding: 0 16px; font-size: 13px; font-weight: 800; margin-top: 12px; min-height: 44px; border: none; cursor: pointer; }
+
+  /* Lanjutkan terakhir (reskin strip aktif) */
+  .active-strip { background: var(--p-surface); border: 1px solid var(--p-line); border-radius: 18px; padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .active-strip strong { color: var(--p-ink); }
+  .active-strip p { color: var(--p-muted); margin: 2px 0 0; font-size: 12.5px; }
+
+  /* Halaman Tentang */
+  .about-sec { background: var(--p-surface); border: 1px solid var(--p-line); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+  .about-sec h2 { font-size: 14px; font-weight: 800; margin: 0 0 6px; color: var(--p-ink); }
+  .about-sec p { font-size: 13.5px; line-height: 1.6; color: var(--p-ink); margin: 0 0 8px; }
+  .about-sec p:last-child { margin-bottom: 0; }
+  .about-sec .blog-link { color: var(--p-link); font-weight: 700; }
+  .about-close { font-weight: 700; }
+
+  /* Cari + filter Latihan (mockup) */
+  .latihan-search { width: 100%; border: 1px solid var(--p-line); background: var(--p-surface); color: var(--p-ink); border-radius: 14px; min-height: 48px; font-size: 14px; padding: 13px 14px; margin: 12px 0; }
+  .latihan-search::placeholder { color: var(--p-faint); }
+  .latihan-search:focus { outline: 2px solid var(--teal); outline-offset: 1px; border-color: var(--teal); }
+  .filter-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip { border: 1px solid var(--p-line); background: var(--p-surface); color: var(--p-ink); border-radius: 999px; padding: 0 14px; font-size: 13px; font-weight: 700; min-height: 40px; cursor: pointer; }
+  .chip.on { background: var(--p-chipon-bg); color: var(--p-chipon-ink); border-color: var(--p-chipon-bg); }
+
+  /* Cincin skor Hasil (mockup; tambahan visual — isi engine tetap) */
+  .result-ring-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .ring { width: 148px; height: 148px; flex: 0 0 auto; }
+  .ring .ring-num { font-size: 36px; font-weight: 800; fill: var(--p-ink); }
+  .ring .ring-lbl { font-size: 12px; fill: var(--p-muted); }
+  .result-stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .result-stat { background: var(--p-surface); border: 1px solid var(--p-line); border-radius: 16px; padding: 10px 14px; min-width: 96px; }
+  .result-stat .num { font-size: 20px; font-weight: 800; color: var(--p-ink); display: block; }
+  .result-stat .lbl { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--p-muted); }
+
+  /* Daftar mapel sampul login (8 mapel, ganti rumus MTK saja) */
+  .cover-mapel-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .cover-mapel-list li { border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 700; }
+  .cover-mapel-list li span { color: var(--ink-muted); font-weight: 600; }
+
+  /* Pemilih Profil (tema + ukuran huruf) */
+  .pref-pick { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .pref-pick .chip { min-height: 36px; font-size: 12.5px; }
+  .settings-note { font-size: 12.5px; color: var(--ink-muted); margin: 4px 0 0; }
+  .settings-static { font-size: 13px; color: var(--ink); margin: 4px 0 0; line-height: 1.6; }
+  .settings-static strong { font-weight: 800; }
+
+  /* Override mode gelap eksplisit (verifikasi Fase 1 item 3) */
+  [data-theme="dark"] .tabbar { background: var(--p-surface); border-top-color: var(--p-line); }
+  [data-theme="dark"] .tabbar-item { color: var(--p-faint); }
+  [data-theme="dark"] .tabbar-item.is-active { color: var(--p-link); }
+  [data-theme="dark"] .tabbar-item.is-active .tabbar-icon { background: var(--teal-soft); border-radius: 99px; padding: 3px 14px; }
+  [data-theme="dark"] .mapel-card { background: var(--p-surface); border-color: var(--p-line); }
+  [data-theme="dark"] .mapel-info span { color: var(--p-muted); }
+  [data-theme="dark"] .pa-card, [data-theme="dark"] .target-card { border-color: rgba(255,255,255,.12); }
+  [data-theme="dark"] .creator-card, [data-theme="dark"] .creator-card-full { background: var(--p-surface); border-color: var(--p-line); }
+  [data-theme="dark"] .creator-name { color: var(--p-ink); }
+  [data-theme="dark"] .creator-role, [data-theme="dark"] .creator-note { color: var(--p-muted); }
+  [data-theme="dark"] .input { background: var(--p-surface); border-color: var(--p-line); color: var(--p-ink); }
+  [data-theme="dark"] .input::placeholder { color: var(--p-faint); }
+  [data-theme="dark"] .settings-card { background: var(--p-surface); border-color: var(--p-line); }
+  [data-theme="dark"] .settings-row { color: var(--p-ink); }
+  [data-theme="dark"] .settings-row + .settings-row { border-top-color: var(--p-line); }
+  [data-theme="dark"] .greeting-title { color: var(--p-ink); }
+  [data-theme="dark"] .avatar-circle { background: var(--teal); color: #131A17; }
+  [data-theme="dark"] .login-cover { background: var(--surface-2); border-color: var(--line-strong); }
+  [data-theme="dark"] .cover-mapel-list li { background: var(--p-surface); border-color: var(--p-line); color: var(--p-ink); }
+  [data-theme="dark"] .about-sec { background: var(--p-surface); border-color: var(--p-line); }
+
   </style>
 </head>
-<body data-app-mode="standalone">
+<body>
   <a class="skip-link" href="#main">Lewati ke konten</a>
   <div id="app">
     <div class="boot-screen">
       <div>
-        <div class="boot-mark" aria-hidden="true">RH</div>
+        <div class="boot-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="72" height="72" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="#F7F1E3"/><polygon points="32,14 55,25 32,36 9,25" fill="#1C5B43"/><path d="M21.5 30.8v7.2c0 3.6 4.7 6.5 10.5 6.5s10.5-2.9 10.5-6.5v-7.2L32 35.6z" fill="#123C2C"/><path d="M55 25v9" stroke="#C9502B" stroke-width="3" stroke-linecap="round"/><circle cx="55" cy="37.5" r="2.8" fill="#C9502B"/><path d="M32 50.5c-4.2-2.7-8.8-2.7-13-.8v6.6c4.2-1.9 8.8-1.9 13 .8 4.2-2.7 8.8-2.7 13-.8v-6.6c-4.2-1.9-8.8-1.9-13 .8z" fill="#C9502B"/></svg></div>
         <p class="boot-text">Menyiapkan ruang belajar...</p>
       </div>
     </div>
@@ -3302,21 +4163,26 @@
 (function () {
   'use strict';
 
-  const APP_NAME = 'Ruang Hitung';
+  const APP_NAME = 'Ruang Belajar';
   const APP_URL = 'https://script.google.com/macros/s/AKfycbw6FaGYiLy_kG8Q56EEHGwIEGufCOfrfArKPKtpSCxI5x4Qz-P5EJYGSvUw3QkSOp3J/exec';
-  const SHARE_URL = window.location.origin + window.location.pathname;
+  const IS_STAGING = false;
+  const SHARE_URL = 'https://dfhstores-design.github.io/ruang-hitung-app/';
   const SESSION_KEY = 'ruang_hitung_token';
   const THEME_KEY = 'ruang_hitung_theme';
+  // Preferensi tampilan 3 arah (Fase 1): 'system' | 'light' | 'dark'.
+  // Nilai lama THEME_KEY ('dark'/'light') tetap dibaca sebagai preferensi eksplisit.
+  const THEME_PREF_KEY = 'ruang_hitung_theme_pref';
+  const FONT_SCALE_KEY = 'ruang_hitung_font_scale'; // 'small' | 'normal' | 'large'
 
   const storage = {
     get: function (key) {
-      try { return window.sessionStorage.getItem(key); } catch (error) { return null; }
+      try { return window.localStorage.getItem(key); } catch (error) { return null; }
     },
     set: function (key, value) {
-      try { window.sessionStorage.setItem(key, value); } catch (error) { /* memory only */ }
+      try { window.localStorage.setItem(key, value); } catch (error) { /* memory only */ }
     },
     remove: function (key) {
-      try { window.sessionStorage.removeItem(key); } catch (error) { /* ignore */ }
+      try { window.localStorage.removeItem(key); } catch (error) { /* ignore */ }
     }
   };
 
@@ -3338,13 +4204,31 @@
     role: null,
     dashboard: null,
     attempt: null,
+    tka: null,
+    tkaHasil: null,
+    tkaMapel: null,
+    latihan: null,
+    latihanHasil: null,
+    latihanMode: null,
+    latihanMapel: null,
+    latihanTopik: null,
+    latihanTopikLoading: false,
+    tkaGabunganMtk: null,
+    latihanFilter: 'semua',
+    latihanSearch: '',
+    latihanBabDipilih: [],
+    latihanSubbabDipilih: '',
+    latihanJumlahDipilih: 10,
+    latihanTopikError: '',
+    latihanBabInitialized: false,
+    latihanSubmitError: '',
+    latihanFollowUpError: '',
     attemptMode: '',
     questions: [],
     answers: {},
     index: 0,
     timerEnd: 0,
-    timerId: null,
-    reminderTimerId: null,
+    timerId: null,    reminderTimerId: null,
     submitting: false,
     saveQueue: Promise.resolve(),
     pendingSaves: 0,
@@ -3364,7 +4248,14 @@
     loginRole: 'student',
     loginMessage: '',
     bootError: '',
-    theme: local.get(THEME_KEY) || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
+    themePref: (function () {
+      var pref = local.get(THEME_PREF_KEY);
+      if (pref === 'system' || pref === 'light' || pref === 'dark') return pref;
+      var legacy = local.get(THEME_KEY);
+      if (legacy === 'dark' || legacy === 'light') return legacy;
+      return 'system';
+    })(),
+    theme: 'light',
     reminderPromptShown: false,
     upload: {
       fileName: '',
@@ -3400,12 +4291,42 @@
     return esc(value).replace(/\n/g, '<br>');
   }
 
-  function applyTheme(theme) {
-    state.theme = theme === 'dark' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', state.theme);
-    local.set(THEME_KEY, state.theme);
+  function resolveTheme(pref) {
+    if (pref === 'dark') return 'dark';
+    if (pref === 'light') return 'light';
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
   }
 
+  // applyTheme menerima preferensi ('system'|'light'|'dark') atau tema hasil resolusi.
+  // Menyimpan preferensi di THEME_PREF_KEY; nilai hasil resolusi tetap ditulis ke
+  // THEME_KEY lama agar pembaca lama tidak rusak.
+  function applyTheme(pref) {
+    var p = (pref === 'dark' || pref === 'light' || pref === 'system') ? pref : state.themePref;
+    state.themePref = p;
+    state.theme = resolveTheme(p);
+    document.documentElement.setAttribute('data-theme', state.theme);
+    local.set(THEME_PREF_KEY, p);
+    local.set(THEME_KEY, state.theme);
+    applyFontScale();
+  }
+
+  function applyFontScale() {
+    var scale = local.get(FONT_SCALE_KEY) || 'normal';
+    if (scale !== 'small' && scale !== 'large') scale = 'normal';
+    document.documentElement.setAttribute('data-fontscale', scale);
+  }
+
+  // Ikuti perubahan tema sistem secara live saat preferensi 'system'.
+  if (window.matchMedia) {
+    var themeMedia = window.matchMedia('(prefers-color-scheme: dark)');
+    var onThemeMediaChange = function () { if (state.themePref === 'system') applyTheme('system'); };
+    if (themeMedia.addEventListener) themeMedia.addEventListener('change', onThemeMediaChange);
+    else if (themeMedia.addListener) themeMedia.addListener(onThemeMediaChange);
+  }
+
+  // Transport fetch untuk GitHub Pages: sama seperti aplikasi Pages lama —
+  // POST {action, args} ke /exec. Content-Type text/plain supaya tidak kena
+  // preflight CORS; backend menjawab JSON {…} atau {error: "…"}.
   function api(fn) {
     const args = Array.prototype.slice.call(arguments, 1);
     return fetch(APP_URL, {
@@ -3423,6 +4344,9 @@
         if (data && data.error) throw new Error(data.error);
         return data;
       });
+    }).catch(function (error) {
+      if (error instanceof TypeError) throw new Error('Tidak bisa terhubung ke server. Periksa internet lalu coba lagi.');
+      throw error;
     });
   }
 
@@ -3526,9 +4450,11 @@
   }
 
   function themeToggleMarkup() {
+    // Saklar topbar: jalan pintas gelap<->terang, sinkron dengan preferensi tersimpan.
     const next = state.theme === 'dark' ? 'terang' : 'gelap';
+    const prefLabel = state.themePref === 'system' ? 'Ikuti sistem' : (state.theme === 'dark' ? 'Gelap' : 'Terang');
     return '<button type="button" class="btn btn-ghost btn-small" data-action="toggle-theme" aria-pressed="' +
-      (state.theme === 'dark' ? 'true' : 'false') + '">Mode ' + next + '</button>';
+      (state.theme === 'dark' ? 'true' : 'false') + '" title="Tampilan: ' + prefLabel + '">Mode ' + next + '</button>';
   }
 
   function topbarMarkup(options) {
@@ -3537,9 +4463,10 @@
     const role = data ? data.roleLabel : '';
     const name = data ? (data.role === 'teacher' ? '' : data.studentName) : '';
     return '<header class="topbar">' +
-      '<button type="button" class="wordmark" data-action="' + (opts.homeAction || 'back-dashboard') + '">' +
-        '<span class="wordmark-name">' + APP_NAME + '</span>' +
-        '<span class="wordmark-note">Latihan matematika kelas 9</span>' +
+'<button type="button" class="wordmark" data-action="' + (opts.homeAction || 'back-dashboard') + '">' +
+  '<span class="wordmark-mark" aria-hidden="true"><svg viewBox=\"0 0 64 64\" width=\"32\" height=\"32\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#F7F1E3\"/><polygon points=\"32,14 55,25 32,36 9,25\" fill=\"#1C5B43\"/><path d=\"M21.5 30.8v7.2c0 3.6 4.7 6.5 10.5 6.5s10.5-2.9 10.5-6.5v-7.2L32 35.6z\" fill=\"#123C2C\"/><path d=\"M55 25v9\" stroke=\"#C9502B\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"55\" cy=\"37.5\" r=\"2.8\" fill=\"#C9502B\"/><path d=\"M32 50.5c-4.2-2.7-8.8-2.7-13-.8v6.6c4.2-1.9 8.8-1.9 13 .8 4.2-2.7 8.8-2.7 13-.8v-6.6c-4.2-1.9-8.8-1.9-13 .8z\" fill=\"#C9502B\"/></svg></span>' +
+  '<span class="wordmark-name"><span>Ruang</span> <span class="wordmark-accent">Belajar</span></span>' +
+  '<span class="wordmark-note">Belajar · Latihan · TKA</span>' +
       '</button>' +
       '<div class="topbar-actions">' +
         (role ? '<span class="role-chip">' + esc(role) + (name ? ' · <strong>' + esc(name) + '</strong>' : '') + '</span>' : '') +
@@ -3556,17 +4483,38 @@
     '</footer>';
   }
 
+  function creatorCardMarkup(type) {
+    const isFull = type === 'full';
+    const cardClass = isFull ? 'creator-card creator-card-full' : 'creator-card';
+    const avatarStyle = isFull ? 'style="width:40px;height:40px;font-size:15px;"' : '';
+    const note = isFull ? '<p class="creator-note">Dukungan bersifat sukarela dan tidak memengaruhi fitur apa pun.</p>' : '';
+    return '<section class="' + cardClass + '" aria-label="Tentang Pembuat dan Dukung">' +
+      '<div class="creator-header">' +
+        '<div class="creator-avatar" ' + avatarStyle + '>A</div>' +
+        '<div class="creator-info">' +
+          '<p class="creator-name">Dibuat oleh Andri</p>' +
+          '<p class="creator-role">Pengembang Ruang Belajar</p>' +
+        '</div>' +
+      '</div>' +
+      note +
+      '<a class="creator-btn" href="https://sociabuzz.com/andri_ndi/support" target="_blank" rel="noopener">Dukung via Sociabuzz</a>' +
+    '</section>';
+  }
+
   function modeTag(mode) {
     if (mode === 'practice') return '<span class="mode-tag practice">Latihan</span>';
     return '<span class="mode-tag exam">Ujian</span>';
   }
 
   function render() {
-    applyTheme(state.theme);
-    document.body.classList.toggle('is-quiz', state.view === 'quiz');
+    applyTheme(state.themePref);
+    document.body.classList.toggle('is-quiz', state.view === 'quiz' || state.view === 'tka' || state.view === 'latihan');
     if (state.view === 'boot') return renderBoot();
     if (state.view === 'login') return renderLogin();
     if (state.view === 'dashboard') return renderDashboard();
+    if (state.view === 'tentang') return renderTentang();
+    if (state.view === 'hasil') return renderHasil();
+    if (state.view === 'profil') return renderProfil();
     if (state.view === 'parent-support') return renderParentSupport();
     if (state.view === 'quiz') return renderQuiz();
     if (state.view === 'result') return renderResult();
@@ -3582,12 +4530,18 @@
     if (state.view === 'teacher-difficult') return renderDifficult();
     if (state.view === 'audit') return renderAudit();
     if (state.view === 'error') return renderError();
-    return renderLogin();
-  }
+    if (state.view === 'tka-mulai') return renderTkaStart();
+    if (state.view === 'tka') return renderTka();
+    if (state.view === 'tka-hasil') return renderTkaResult();
+    if (state.view === 'latihan-mode') return renderLatihanMode();
+    if (state.view === 'latihan-topik') return renderLatihanTopik();
+    if (state.view === 'latihan') return renderLatihan();
+    if (state.view === 'latihan-hasil') return renderLatihanHasil();
+    return renderLogin();  }
 
   function renderBoot() {
     app.innerHTML = '<div class="boot-screen"><div>' +
-      '<div class="boot-mark" aria-hidden="true">RH</div>' +
+      '<div class="boot-mark" aria-hidden="true"><svg viewBox="0 0 64 64" width="72" height="72" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="#F7F1E3"/><polygon points="32,14 55,25 32,36 9,25" fill="#1C5B43"/><path d="M21.5 30.8v7.2c0 3.6 4.7 6.5 10.5 6.5s10.5-2.9 10.5-6.5v-7.2L32 35.6z" fill="#123C2C"/><path d="M55 25v9" stroke="#C9502B" stroke-width="3" stroke-linecap="round"/><circle cx="55" cy="37.5" r="2.8" fill="#C9502B"/><path d="M32 50.5c-4.2-2.7-8.8-2.7-13-.8v6.6c4.2-1.9 8.8-1.9 13 .8 4.2-2.7 8.8-2.7 13-.8v-6.6c-4.2-1.9-8.8-1.9-13 .8z" fill="#C9502B"/></svg></div>' +
       '<p class="boot-text">Menyiapkan ruang belajar...</p>' +
     '</div></div>';
   }
@@ -3629,13 +4583,18 @@
       '<div class="login-layout">' +
         '<section class="login-cover" aria-labelledby="cover-title">' +
           '<div class="cover-inner">' +
-            '<div class="cover-kicker"><span class="cover-number">No. 01</span><span>Catatan persiapan ujian akhir</span></div>' +
-            '<h1 id="cover-title">Kerjakan soalnya. Tinjau langkahnya.</h1>' +
-            '<p class="lead">Ruang latihan matematika kelas 9 untuk siswa, dengan monitoring guru dan orang tua dalam satu kelas.</p>' +
-            '<ul class="formula-list" aria-label="Contoh materi yang dilatih">' +
-              '<li>x² − 5x + 6 = 0 <span>persamaan kuadrat</span></li>' +
-              '<li>V = ⅓πr²t <span>bangun ruang</span></li>' +
-              '<li>P(A) = n(A)/n(S) <span>peluang</span></li>' +
+            '<div class="cover-kicker"><span class="cover-number">Kelas 9</span><span>Persiapan TKA</span></div>' +
+            '<h1 id="cover-title">Siap lanjut belajar hari ini?</h1>' +
+            '<p class="lead">Ruang belajar kelas 9 untuk delapan mata pelajaran — PAI, IPA, Bahasa Indonesia, Pancasila, Bahasa Inggris, SBP, IPS, dan Matematika — dengan latihan per bab, persiapan PH/UTS/UAS, simulasi TKA, dan pembahasan yang bisa dibaca ulang.</p>' +
+            '<ul class="cover-mapel-list" aria-label="Mata pelajaran yang dilatih">' +
+              '<li>PAI <span>· Akidah &amp; fikih</span></li>' +
+              '<li>IPA <span>· Sistem ekskresi</span></li>' +
+              '<li>Bahasa Indonesia <span>· Ide pokok</span></li>' +
+              '<li>Pancasila <span>· Kewarganegaraan</span></li>' +
+              '<li>Bahasa Inggris <span>· Reading &amp; grammar</span></li>' +
+              '<li>SBP <span>· Apresiasi karya</span></li>' +
+              '<li>IPS <span>· Interaksi antarruang</span></li>' +
+              '<li>Matematika <span>· Fungsi kuadrat</span></li>' +
             '</ul>' +
           '</div>' +
         '</section>' +
@@ -3658,6 +4617,7 @@
             '<button type="submit" class="btn btn-primary btn-block">Masuk ke ruang ' + (isOwner ? 'pemilik' : isTeacher ? 'guru' : 'belajar') + '</button>' +
           '</form>' +
           '<p class="login-footnote">' + (isOwner ? 'Kode pemilik hanya untuk pengelola utama. Jangan bagikan kepada siswa atau guru.' : isTeacher ? 'Kode guru awal dapat diubah dari menu Pengaturan.' : 'Belum punya PIN? Hubungi guru yang mengelola kelas.') + '</p>' +
+          '<button type="button" class="btn btn-ghost btn-small" data-action="open-tentang">ℹ️ Tentang pembuat aplikasi ini</button>' +
         '</section>' +
       '</div>' +
       '<p class="footer-note"><span>Data latihan tersimpan di Google Sheets pada akun deployment.</span><span>' + APP_NAME + '</span></p>' +
@@ -3693,10 +4653,51 @@
     const quizPkg = findPackage('quiz:live');
     const attempts = data.attempts || [];
 
-    const activeMarkup = active ? '<div class="active-strip">' +
+    // Load topik latar belakang if needed
+    if (!state.latihanTopik && !state.latihanTopikLoading) {
+      state.latihanTopikLoading = true;
+      Promise.all([
+        api('latihanGetTopik', state.token, 'mtk').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'bi').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'ipa').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'pai').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'ips').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'bing').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'pancasila').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'sbp').catch(function () { return null; })
+      ]).then(function (results) {
+        state.latihanTopik = { mtk: results[0], bi: results[1], ipa: results[2], pai: results[3], ips: results[4], bing: results[5], pancasila: results[6], sbp: results[7] };
+        state.latihanTopikLoading = false;
+        if (state.view === 'dashboard') render();
+      }).catch(function () {
+        state.latihanTopik = { mtk: null, bi: null, ipa: null, pai: null, ips: null, bing: null, pancasila: null, sbp: null };
+        state.latihanTopikLoading = false;
+        if (state.view === 'dashboard') render();
+      });
+    }
+
+    // Header sapaan
+    const firstName = (data.studentName || '').split(' ')[0];
+    const initial = (data.studentName || '').charAt(0).toUpperCase();
+
+    // Kartu Kesiapan TKA
+    const tkaAttempts = attempts.filter(function (a) { return (a.packageTitle || '').toLowerCase().indexOf('tka') !== -1; });
+    const readiness = tkaAttempts.length ? Math.round(tkaAttempts.reduce(function (sum, a) { return sum + Number(a.score || 0); }, 0) / tkaAttempts.length) : 0;
+
+    // Kartu target (Fase 1): hitung mundur live ke 29 Mar 2027; persen = metrik engine
+    // yang sudah ada (rata-rata skor attempt TKA) dengan label jujur (Q11 belum diputus,
+    // jadi label penguasaan bank soal TIDAK dipakai). Baris tambahan mingguan DIHILANGKAN
+    // (Q14 belum diputus).
+    const tkaStart = new Date(2027, 2, 29);
+    const todayMidnight = new Date();
+    todayMidnight.setHours(0, 0, 0, 0);
+    const daysToTka = Math.max(0, Math.ceil((tkaStart.getTime() - todayMidnight.getTime()) / 86400000));
+    const readinessText = tkaAttempts.length ? readiness + '%' : '–';
+
+    const activeMarkup = active ? '<section aria-labelledby="lanjut-title"><h2 class="section-title-14" id="lanjut-title">Lanjutkan terakhir</h2><div class="active-strip">' +
       '<div><strong>' + (active.mode === 'practice' ? 'Latihan sedang berjalan' : 'Ujian sedang berjalan') + '</strong><p>' + esc(active.packageTitle) + ' · ' + (active.mode === 'practice' ? 'tanpa batas waktu' : 'waktu berjalan') + '</p></div>' +
       '<button type="button" class="btn btn-primary btn-small" data-action="resume-attempt">Lanjutkan</button>' +
-    '</div>' : '';
+    '</div></section>' : '';
 
     const disabled = active ? ' disabled' : '';
     const featuredAction = active
@@ -3710,27 +4711,32 @@
       '</div>';
     }).join('');
 
-    const historyMarkup = attempts.length ? '<div class="history-list">' + attempts.map(function (attempt) {
-      const reviewLabel = attempt.mode === 'practice'
-        ? 'Pembahasan terbuka'
-        : attempt.reviewUnlocked ? 'Pembahasan terbuka' : attempt.reviewRequested ? 'Menunggu dibuka' : 'Pembahasan terkunci';
-      const reviewClass = attempt.mode === 'practice' || attempt.reviewUnlocked ? 'is-open' : attempt.reviewRequested ? 'is-waiting' : '';
-      return '<div class="history-row">' +
-        '<div class="history-main"><h3>' + modeTag(attempt.mode) + ' ' + esc(attempt.packageTitle) + '</h3><p>' + esc(formatDateTime(attempt.submittedAt)) + ' · ' + esc(formatDuration(attempt.durationSec)) + '</p></div>' +
-        '<div class="score-mark">' + esc(attempt.score) + '<small>/100</small></div>' +
-        '<div class="status-text ' + reviewClass + '">' + reviewLabel + '</div>' +
-        '<button type="button" class="btn btn-ghost btn-small" data-action="open-result" data-attempt="' + esc(attempt.id) + '">Lihat hasil</button>' +
-      '</div>';
-    }).join('') + '</div>' : '<div class="empty-state"><strong>Belum ada latihan yang selesai.</strong><p>Mulai latihan pemahaman atau ujian pertama untuk melihat skor dan topik yang perlu diulang.</p></div>';
+    const historyMarkup = buildHistoryMarkup(attempts);
 
     app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
       topbarMarkup() +
       '<div class="page-head">' +
-        '<div><div class="page-kicker"><span class="number">01</span><span>Ruang siswa</span></div><h1>Selamat belajar, ' + esc(data.studentName) + '.</h1></div>' +
-        '<div class="date-note">' + esc(todayLabel(data.dateISO)) + '</div>' +
+        '<div class="greeting-row">' +
+          '<div>' +
+            '<h1 class="greeting-title">Halo, ' + esc(firstName) + '</h1>' +
+            '<p class="greeting-sub">Kelas IX · Persiapan TKA</p>' +
+          '</div>' +
+          '<div class="avatar-circle">' + esc(initial) + '</div>' +
+        '</div>' +
       '</div>' +
       '<div class="dashboard-main">' +
         (activeMarkup ? '<div style="margin-bottom:18px">' + activeMarkup + '</div>' : '') +
+        '<section class="target-card" aria-label="Target Persiapan TKA">' +
+          '<h2>🎯 Target: Persiapan TKA</h2>' +
+          '<p class="target-sub">29 Maret – 1 April</p>' +
+          '<div class="target-counts">' +
+            '<div class="target-count"><span class="num">' + daysToTka + '</span><span class="lbl">hari lagi</span></div>' +
+            '<div class="target-count"><span class="num">' + readinessText + '</span><span class="lbl">rata-rata skor TKA</span></div>' +
+          '</div>' +
+          '<button type="button" class="btn-light" data-action="latihan-buka">Mulai latihan hari ini →</button>' +
+        '</section>' +
+        '<h2 class="section-title-14">Mata Pelajaran</h2>' +
+        mapelGridMarkup() +
         '<section aria-labelledby="practice-title">' +
           '<div class="section-title-row"><h2 id="practice-title">Latihan Pemahaman</h2><p>Tanpa batas waktu. Pembahasan terbuka setelah kamu mengumpulkan.</p></div>' +
           '<div class="practice-feature">' +
@@ -3743,13 +4749,13 @@
           '</div>' +
         '</section>' +
         '<section class="section-block" aria-labelledby="exam-title">' +
-          '<div class="section-title-row"><h2 id="exam-title">Ujian Akhir</h2><p>Melatih kecepatan dan ketangkasan. Pembahasan menunggu guru atau orang tua.</p></div>' +
+          '<div class="section-title-row"><h2 id="exam-title">Ujian Akhir</h2><p>Melatih kecepatan dan ketangkasan. Pembahasan terkunci selama ujian.</p></div>' +
           '<div class="exam-grid">' +
             '<article class="exam-card is-primary">' +
               '<div class="page-kicker"><span class="number">B</span><span>Simulasi utama</span></div>' +
               '<h2>' + esc(examFull ? examFull.title : 'Simulasi Ujian Akhir') + '</h2>' +
               '<p>Kerjakan seluruh topik dengan waktu ketat seperti ujian sebenarnya.</p>' +
-              '<div class="meta-line"><span><strong>' + (examFull ? examFull.questionCount : 60) + '</strong> soal</span><span><strong>' + (examFull ? examFull.durationMin : 90) + '</strong> menit</span><span><strong>Pembahasan</strong> terkunci</span></div>' +
+              '<div class="meta-line"><span><strong>' + (examFull ? examFull.questionCount : 60) + '</strong> soal</span><span><strong>' + (examFull ? examFull.durationMin : 90) + '</strong> menit</span><span><strong>Pembahasan</strong> terkunci selama ujian</span></div>' +
               (active ? '<button type="button" class="btn btn-secondary" disabled>Ada sesi yang sedang berjalan</button>' : (examFull ? '<button type="button" class="btn btn-primary" data-action="start-package" data-package="exam:full">Mulai simulasi</button>' : '<button type="button" class="btn btn-secondary" disabled>Belum dijadwalkan</button>')) +
             '</article>' +
             '<article class="exam-card">' +
@@ -3759,6 +4765,25 @@
               '<div class="meta-line"><span><strong>' + (examQuick ? examQuick.questionCount : 20) + '</strong> soal</span><span><strong>' + (examQuick ? examQuick.durationMin : 30) + '</strong> menit</span></div>' +
               (active ? '<button type="button" class="btn btn-secondary" disabled>Ada sesi yang sedang berjalan</button>' : (examQuick ? '<button type="button" class="btn btn-secondary" data-action="start-package" data-package="exam:quick">Mulai ujian kilat</button>' : '<button type="button" class="btn btn-secondary" disabled>Belum dijadwalkan</button>')) +
             '</article>' +
+          '</div>' +
+        '</section>' +
+        '<section class="section-block" aria-labelledby="tka-title">' +
+          '<div class="section-title-row"><h2 id="tka-title">Simulasi TKA</h2><p>Latihan ujian seperti aslinya: 30 soal, 75 menit, pembahasan terbuka setelah dikumpulkan.' + (IS_STAGING ? ' <span class="mode-tag practice">Uji coba</span>' : '') + '</p></div>' +
+          '<div class="exam-grid">' +
+            (state.tka
+              ? '<article class="exam-card is-primary"><div class="page-kicker"><span class="number">D</span><span>Simulasi TKA</span></div><h2>Simulasi sedang berjalan</h2><p>Lanjutkan simulasi yang sedang berjalan di tab ini.</p><button type="button" class="btn btn-primary" data-action="tka-lanjutkan">Lanjutkan simulasi</button></article>'
+              : '<article class="exam-card is-primary"><div class="page-kicker"><span class="number">D</span><span>Simulasi TKA</span></div><h2>Matematika</h2><p>Latihan 30 soal matematika, 75 menit.</p><button type="button" class="btn btn-primary" data-action="tka-mulai" data-mapel="mtk"' + disabled + '>Matematika</button></article>' +
+                '<article class="exam-card"><div class="page-kicker"><span class="number">E</span><span>Simulasi TKA</span></div><h2>Bahasa Indonesia</h2><p>Latihan 30 soal bahasa Indonesia, 75 menit.</p><button type="button" class="btn btn-primary" data-action="tka-mulai" data-mapel="bi"' + disabled + '>Bahasa Indonesia</button></article>'
+            ) +
+          '</div>' +
+        '</section>' +
+        '<section class="section-block" aria-labelledby="latihan-v2-title">' +
+          '<div class="section-title-row"><h2 id="latihan-v2-title">Latihan v2</h2><p>Latihan per bab, persiapan PH/UTS/UAS, dan simulasi TKA — pembahasan terbuka setelah dikumpulkan.</p></div>' +
+          '<div class="exam-grid">' +
+            (state.latihan
+              ? '<article class="exam-card is-primary"><div class="page-kicker"><span class="number">F</span><span>Latihan v2</span></div><h2>Latihan sedang berjalan</h2><p>Lanjutkan latihan yang sedang berjalan di tab ini.</p><button type="button" class="btn btn-primary" data-action="latihan-lanjutkan">Lanjutkan latihan</button></article>'
+              : '<article class="exam-card is-primary"><div class="page-kicker"><span class="number">F</span><span>Latihan v2</span></div><h2>Latihan v2</h2><p>Latihan per bab, persiapan PH/UTS/UAS, dan simulasi TKA — pembahasan terbuka setelah dikumpulkan.</p><button type="button" class="btn btn-primary" data-action="latihan-buka"' + disabled + '>Buka Latihan v2</button></article>'
+            ) +
           '</div>' +
         '</section>' +
         '<section class="section-block" aria-labelledby="topics-title">' +
@@ -3775,30 +4800,185 @@
         '</section>' +
         reminderPanelMarkup() +
         installPanelMarkup() +
+        creatorCardMarkup('ringkas') +
       '</div>' +
       footerMarkup() +
-    '</main>';
+      '</main>' +
+      tabbarMarkup('beranda');
     focusMain();
     startReminderWatcher();
     window.setTimeout(maybeShowReminderPrompt, 500);
+  }
+  function buildHistoryMarkup(attempts) {
+    return attempts.length ? '<div class="history-list">' + attempts.map(function (attempt) {
+      const reviewLabel = attempt.mode === 'practice'
+        ? 'Pembahasan terbuka'
+        : attempt.reviewUnlocked ? 'Pembahasan terbuka' : attempt.reviewRequested ? 'Menunggu dibuka' : 'Pembahasan terkunci';
+      const reviewClass = attempt.mode === 'practice' || attempt.reviewUnlocked ? 'is-open' : attempt.reviewRequested ? 'is-waiting' : '';
+      return '<div class="history-row">' +
+        '<div class="history-main"><h3>' + modeTag(attempt.mode) + ' ' + esc(attempt.packageTitle) + '</h3><p>' + esc(formatDateTime(attempt.submittedAt)) + ' · ' + esc(formatDuration(attempt.durationSec)) + '</p></div>' +
+        '<div class="score-mark">' + esc(attempt.score) + '<small>/100</small></div>' +
+        '<div class="status-text ' + reviewClass + '">' + reviewLabel + '</div>' +
+        '<button type="button" class="btn btn-ghost btn-small" data-action="open-result" data-attempt="' + esc(attempt.id) + '">Lihat hasil</button>' +
+      '</div>';
+    }).join('') + '</div>' : '<div class="empty-state"><strong>Belum ada latihan yang selesai.</strong><p>Mulai latihan pemahaman atau ujian pertama untuk melihat skor dan topik yang perlu diulang.</p></div>';
+  }
+
+  function getMapelIcon(code) {
+    // SVG 19x19, stroke/fill currentColor — warna glyph diatur per mapel di mapelGridMarkup().
+    // Keputusan ikon (brief §3.3): MTK Σ, BI pena, IPA labu, IPS globe, BIng balon chat + A,
+    // PAI bulan sabit + bintang, Pancasila perisai + bintang, Sunda atap rumah adat, SBP palet + kuas.
+    var svg = '';
+    if (code === 'mtk') svg = '<svg width="19" height="19" viewBox="0 0 24 24"><text x="12" y="18" font-size="18" font-weight="800" fill="currentColor" text-anchor="middle">Σ</text></svg>';
+    else if (code === 'bi') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4L8 20l-5 1 1-5L17 3z"/><path d="M14.5 5.5l4 4"/></svg>';
+    else if (code === 'ipa') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v5l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/></svg>';
+    else if (code === 'ips') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
+    else if (code === 'bing') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v11H9l-5 4V4z"/><text x="12" y="13.5" font-size="9" font-weight="800" fill="currentColor" stroke="none" text-anchor="middle">A</text></svg>';
+    else if (code === 'pai') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/><path d="M18.5 3l.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2.8-1.6z" fill="currentColor" stroke="none"/></svg>';
+    else if (code === 'pancasila') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6l7-3z"/><path d="M12 8l.8 1.7 1.9.3-1.4 1.3.3 1.9-1.6-.9-1.6.9.3-1.9-1.4-1.3 1.9-.3.8-1.7z" fill="currentColor" stroke="none"/></svg>';
+    else if (code === 'sunda') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3"/><path d="M2 13l10-8 10 8"/><path d="M5.5 12.5V20h13v-7.5"/><path d="M10 20v-4.5h4V20"/></svg>';
+    else if (code === 'sbp') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 1.4-2.1-.6-1.3.2-2.9 1.9-2.9H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"/><circle cx="7.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="7" r="1.1" fill="currentColor" stroke="none"/><circle cx="14" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><path d="M17.5 15.5l3.5 3.5"/></svg>';
+    else svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>';
+    return svg;
+  }
+
+  function mapelGridMarkup() {
+    // Urutan ASAS (Andri 6 Des): PAI -> IPA -> BI -> Pancasila -> BIng -> SBP -> IPS -> MTK.
+    // Ubin = tint pastel mockup (§c token file); glyph = warna gelap mapel.
+    // CATATAN konflik: mockup memakai nama PPKn/Seni Rupa (Q12 belum diputus — nama ikut bank
+    // staging: Pancasila/SBP); Sunda TIDAK punya tint di mockup — dipakai tint #FFEDD5 (PJOK,
+    // tint hangat terdekat) dengan glyph cokelat brief #8B5E3C. Glyph Pancasila/SBP/Sunda ikut
+    // warna brief riwayat (#8C2F39 / #7C5CBF / #8B5E3C), bukan warna mockup — tint & glyph
+    // adalah lapisan berbeda, jadi tidak ada konflik langsung.
+    const mapels = [
+      { code: 'pai', name: 'PAI', tile: '#DCFCE7', ink: '#166534' },
+      { code: 'ipa', name: 'IPA', tile: '#FDE8E0', ink: '#9A3412' },
+      { code: 'bi', name: 'Bahasa Indonesia', tile: '#DDF0EA', ink: '#1E5631' },
+      { code: 'pancasila', name: 'Pancasila', tile: '#FCE7F3', ink: '#8C2F39' },
+      { code: 'bing', name: 'Bahasa Inggris', tile: '#E0F2FE', ink: '#075985' },
+      { code: 'sbp', name: 'SBP', tile: '#FEF9C3', ink: '#7C5CBF' },
+      { code: 'ips', name: 'IPS', tile: '#E8E4F5', ink: '#5B4A9E' },
+      { code: 'mtk', name: 'Matematika', tile: '#FEF3C7', ink: '#8A6D00' },
+      { code: 'sunda', name: 'B. Sunda', tile: '#FFEDD5', ink: '#8B5E3C' }
+    ];
+    return '<div class="mapel-grid">' + mapels.map(function (m) {
+      const topik = state.latihanTopik ? state.latihanTopik[m.code] : null;
+      const hasTopik = !!topik;
+      const babCount = topik && topik.bab ? topik.bab.length : 0;
+      const sub = hasTopik ? babCount + ' bab' : 'belum dimulai';
+      const chipClass = hasTopik ? 'chip-lanjut' : 'chip-mulai';
+      const chipText = hasTopik ? 'Lanjut' : 'Mulai';
+      return '<div class="mapel-card" data-action="latihan-pilih-mapel" data-mapel="' + m.code + '">' +
+        '<div class="mapel-icon" style="background:' + m.tile + ';color:' + m.ink + '">' + getMapelIcon(m.code) + '</div>' +
+        '<div class="mapel-info"><strong>' + m.name + '</strong><span>' + sub + '</span></div>' +
+        '<span class="mapel-chip ' + chipClass + '">' + chipText + '</span>' +
+      '</div>';
+    }).join('') + '</div>';
+  }
+
+  function getTabIcon(tabId) {
+    var svg = '';
+    if (tabId === 'beranda') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12l9-9 9 9M5 10v10h14V10"/></svg>';
+    else if (tabId === 'latihan') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>';
+    else if (tabId === 'hasil') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M8 9c-2 0-3 1-3 3s1 3 3 3M16 9c2 0 3 1 3 3s-1 3-3 3"/><path d="M3 21h18"/></svg>';
+    else if (tabId === 'profil') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/></svg>';
+    return svg;
+  }
+
+  function tabbarMarkup(active) {
+    const tabs = [
+      { id: 'beranda', label: 'Beranda', action: 'tab-beranda' },
+      { id: 'latihan', label: 'Latihan', action: 'tab-latihan' },
+      { id: 'hasil', label: 'Hasil', action: 'tab-hasil' },
+      { id: 'profil', label: 'Profil', action: 'tab-profil' }
+    ];
+    return '<nav class="tabbar" aria-label="Navigasi utama">' + tabs.map(function (tab) {
+      return '<button type="button" class="tabbar-item' + (active === tab.id ? ' is-active' : '') + '" data-action="' + tab.action + '">' +
+        '<span class="tabbar-icon">' + getTabIcon(tab.id) + '</span>' +
+        '<span class="tabbar-label">' + tab.label + '</span>' +
+      '</button>';
+    }).join('') + '</nav>';
+  }
+
+  function renderHasil() {
+    const data = state.dashboard;
+    const attempts = data.attempts || [];
+    const historyMarkup = buildHistoryMarkup(attempts);
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
+      topbarMarkup() +
+      '<div class="page-head">' +
+        '<div><div class="page-kicker"><span class="number">03</span><span>Hasil</span></div><h1>Hasil latihan</h1></div>' +
+      '</div>' +
+      '<div class="dashboard-main">' +
+        historyMarkup +
+      '</div>' +
+      footerMarkup() +
+      '</main>' +
+      tabbarMarkup('hasil');
+    focusMain();
+  }
+
+  function renderProfil() {
+    const data = state.dashboard;
+    const name = data.studentName || '';
+    const initial = name.charAt(0).toUpperCase();
+    const roleLabel = data.roleLabel || 'Siswa';
+    const themePref = state.themePref || 'system';
+    const fontScale = local.get(FONT_SCALE_KEY) || 'normal';
+    const themeChip = function (pref, label) {
+      return '<button type="button" class="chip' + (themePref === pref ? ' on' : '') + '" data-action="theme-pref" data-pref="' + pref + '">' + label + '</button>';
+    };
+    const fontChip = function (size, label) {
+      return '<button type="button" class="chip' + (fontScale === size ? ' on' : '') + '" data-action="font-size" data-size="' + size + '">' + label + '</button>';
+    };
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
+      topbarMarkup() +
+      '<div class="page-head">' +
+        '<div><div class="page-kicker"><span class="number">04</span><span>Profil</span></div><h1>Profil</h1></div>' +
+      '</div>' +
+      '<div class="dashboard-main">' +
+        '<section class="profile-identity">' +
+          '<div class="avatar-circle large">' + esc(initial) + '</div>' +
+          '<div><h2 class="profile-name">' + esc(name) + '</h2><p class="profile-sub">' + esc(roleLabel) + (data.role === 'student' ? ' · Kelas 9 • SMP • Persiapan TKA' : '') + '</p></div>' +
+        '</section>' +
+        '<section class="settings-card">' +
+          '<button type="button" class="settings-row" data-action="open-profil-akun">Akun &amp; data saya <span class="chevron">›</span></button>' +
+          '<button type="button" class="settings-row" data-action="open-pengingat">🔔 Pengingat belajar <span class="chevron">›</span></button>' +
+          '<button type="button" class="settings-row" data-action="open-tentang">ℹ️ Tentang pembuat <span class="chevron">›</span></button>' +
+          '<button type="button" class="settings-row" data-action="logout">↩ Keluar <span class="chevron">›</span></button>' +
+        '</section>' +
+        '<section class="settings-card" aria-labelledby="target-jadwal-title">' +
+          '<div style="padding:12px 0"><strong id="target-jadwal-title">🎯 Target &amp; jadwal ujian</strong>' +
+          '<p class="settings-static">TKA: 29 Maret – 1 April.<br>ASAS: Sen 7 Des PAI + IPA · Sel 8 Des BI + Pancasila · Rab 9 Des BIng + SBP · Kam 10 Des IPS + MTK · Jum 11 Des Literasi + B. Sunda.</p></div>' +
+        '</section>' +
+        '<section class="settings-card" aria-labelledby="tampilan-title">' +
+          '<div style="padding:12px 0"><strong id="tampilan-title">🌗 Tampilan</strong>' +
+          '<p class="settings-note">Saat ini: ' + (themePref === 'system' ? 'Ikuti sistem' : themePref === 'dark' ? 'Gelap' : 'Terang') + '</p>' +
+          '<div class="pref-pick">' + themeChip('system', 'Ikuti sistem') + themeChip('light', 'Terang') + themeChip('dark', 'Gelap') + '</div></div>' +
+        '</section>' +
+        '<section class="settings-card" aria-labelledby="akses-title">' +
+          '<div style="padding:12px 0"><strong id="akses-title">♿ Ukuran huruf &amp; aksesibilitas</strong>' +
+          '<div class="pref-pick">' + fontChip('small', 'Kecil') + fontChip('normal', 'Normal') + fontChip('large', 'Besar') + '</div></div>' +
+        '</section>' +
+        creatorCardMarkup('full') +
+      '</div>' +
+      footerMarkup() +
+      '</main>' +
+      tabbarMarkup('profil');
+    focusMain();
   }
 
   function renderParentSupport() {
     app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
       topbarMarkup() +
       '<div class="page-head">' +
-        '<div><div class="page-kicker"><span class="number">01</span><span>Sebelum masuk</span></div><h1>Dukung Ruang Hitung.</h1></div>' +
+        '<div><div class="page-kicker"><span class="number">01</span><span>Sebelum masuk</span></div><h1>Dukung Ruang Belajar.</h1></div>' +
       '</div>' +
       '<div class="dashboard-main">' +
-        '<section class="panel" aria-labelledby="support-title">' +
-          '<div class="panel-head"><h2 id="support-title">Dukung Ruang Hitung</h2></div>' +
-          '<p class="panel-note">Ruang Hitung gratis, tanpa iklan, untuk anak Anda. Kalau aplikasi ini membantu belajarnya, traktir pembuatnya lewat Sociabuzz — dukungan Anda dipakai untuk menambah soal dan fitur baru.</p>' +
-          '<div class="teacher-actions" style="margin-top:18px">' +
-            '<a class="btn btn-amber btn-small" href="https://sociabuzz.com/andri_ndi/tribe" target="_blank" rel="noopener">Traktir lewat Sociabuzz</a>' +
-            '<button type="button" class="btn btn-primary btn-small" data-action="parent-support-continue">Lanjut ke dashboard</button>' +
-          '</div>' +
-          '<p class="data-footnote">Dukungan bersifat sukarela, tidak memengaruhi fitur apa pun di aplikasi.</p>' +
-        '</section>' +
+        creatorCardMarkup('ringkas') +
+        '<div class="teacher-actions" style="margin-top:18px">' +
+          '<button type="button" class="btn btn-primary btn-small" data-action="parent-support-continue">Lanjut ke dashboard</button>' +
+        '</div>' +
       '</div>' +
       footerMarkup() +
     '</main>';
@@ -3808,7 +4988,6 @@
     stopLiveClock();
     state.live = null;
   }
-
   function renderParentDashboard() {
     const data = state.dashboard;
     const attempts = data.attempts || [];
@@ -3850,14 +5029,6 @@
         '<div class="date-note">' + esc(todayLabel(data.dateISO)) + '</div>' +
       '</div>' +
       '<div class="dashboard-main">' +
-        '<section class="panel" aria-labelledby="support-title">' +
-          '<div class="panel-head"><h2 id="support-title">Dukung Ruang Hitung</h2></div>' +
-          '<p class="panel-note">Ruang Hitung gratis, tanpa iklan. Dukungan Anda lewat Sociabuzz dipakai untuk menambah soal dan fitur baru untuk anak Anda.</p>' +
-          '<div class="teacher-actions" style="margin-top:18px">' +
-            '<a class="btn btn-amber btn-small" href="https://sociabuzz.com/andri_ndi/tribe" target="_blank" rel="noopener">Traktir lewat Sociabuzz</a>' +
-          '</div>' +
-          '<p class="data-footnote">Dukungan bersifat sukarela, tidak memengaruhi fitur apa pun di aplikasi.</p>' +
-        '</section>' +
         '<p class="panel-note" style="max-width:70ch;margin-bottom:18px">Skor dan jawaban tersimpan di sini. Latihan pemahaman membuka pembahasan otomatis. Ujian akhir menunggu persetujuan guru atau orang tua.</p>' +
         '<div class="teacher-actions"><button type="button" class="btn btn-secondary btn-small" data-action="open-difficult">Soal sulit anak</button></div>' +
         summaryMarkup +
@@ -3865,6 +5036,7 @@
           '<div class="panel-head"><h2 id="attempt-title">Sesi yang sudah dikumpulkan</h2></div>' +
           listMarkup +
         '</section>' +
+        creatorCardMarkup('ringkas') +
       '</div>' +
       footerMarkup() +
     '</main>';
@@ -3950,6 +5122,7 @@
           studentRowsMarkup(data.students, false) +
         '</section>' +
         recentMarkup +
+        creatorCardMarkup('ringkas') +
       '</div>' +
       footerMarkup() +
     '</main>';
@@ -4453,17 +5626,40 @@
   }
 
   function installPanelMarkup() {
-    return '<section class="reminder-panel"><div><h2>Pasang di perangkat</h2><p>Tambahkan Ruang Hitung ke layar utama agar seperti aplikasi. Ini shortcut, bukan mode offline.</p></div><div class="reminder-actions"><button type="button" class="btn btn-secondary btn-small" data-action="install-help">Panduan pasang</button></div></section>';
+    return '<section class="reminder-panel"><div><h2>Pasang di perangkat</h2><p>Tambahkan Ruang Belajar ke layar utama agar seperti aplikasi. Ini shortcut, bukan mode offline.</p></div><div class="reminder-actions"><button type="button" class="btn btn-secondary btn-small" data-action="install-help">Panduan pasang</button></div></section>';
   }
 
   function openInstallHelp() {
     const dialog = document.createElement('dialog');
     dialog.className = 'modal';
-    dialog.innerHTML = '<div class="modal-inner"><h2>Pasang Ruang Hitung</h2><p>Shortcut ini membuka aplikasi lebih cepat. Data tetap memerlukan internet dan Google Sheets.</p><div class="install-steps"><strong>Android Chrome</strong><ol><li>Buka menu tiga titik di kanan atas.</li><li>Pilih <em>Tambahkan ke layar utama</em> atau <em>Instal aplikasi</em>.</li><li>Beri nama Ruang Hitung, lalu simpan.</li></ol><strong>iPhone Safari</strong><ol><li>Ketuk tombol Bagikan.</li><li>Pilih <em>Tambahkan ke Layar Utama</em>.</li><li>Ketuk Tambahkan.</li></ol></div><div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Tutup</button></div></div>';
+    dialog.innerHTML = '<div class="modal-inner"><h2>Pasang Ruang Belajar</h2><p>Shortcut ini membuka aplikasi lebih cepat. Data tetap memerlukan internet dan Google Sheets.</p><div class="install-steps"><strong>Android Chrome</strong><ol><li>Buka menu tiga titik di kanan atas.</li><li>Pilih <em>Tambahkan ke layar utama</em> atau <em>Instal aplikasi</em>.</li><li>Beri nama Ruang Belajar, lalu simpan.</li></ol><strong>iPhone Safari</strong><ol><li>Ketuk tombol Bagikan.</li><li>Pilih <em>Tambahkan ke Layar Utama</em>.</li><li>Ketuk Tambahkan.</li></ol></div><div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Tutup</button></div></div>';
     document.body.appendChild(dialog);
     dialog.addEventListener('click', function (event) { if (event.target === dialog) closeDialog(dialog); });
     dialog.addEventListener('cancel', function () { dialog.remove(); });
     dialog.showModal();
+  }
+
+  // Halaman Tentang (Fase 1): ganti modal 2 baris. Teks PERSIS mockup Draft 02.
+  // Dibuka dari Login dan Profil -> Tentang pembuat.
+  function renderTentang() {
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell narrow">' +
+      topbarMarkup({ homeAction: 'back-tentang', showLogout: false }) +
+      '<div class="page-head">' +
+        '<div><div class="page-kicker"><span class="number">Tentang</span><span>Ruang Belajar</span></div><h1>Tentang Ruang Belajar</h1></div>' +
+      '</div>' +
+      '<div class="dashboard-main">' +
+        '<section class="about-sec" aria-labelledby="about-1"><h2 id="about-1">Tentang Ruang Belajar</h2>' +
+          '<p>Ruang Belajar dibuat untuk membantu anak kelas 9 belajar dan mempersiapkan diri menghadapi ulangan harian, ujian tengah semester, ujian semester, dan TKA. Latihannya bisa dikerjakan sedikit demi sedikit, dengan pembahasan yang bisa dibaca ulang — supaya makin terbiasa sebelum hari ujian.</p>' +
+        '</section>' +
+        '<section class="about-sec" aria-labelledby="about-2"><h2 id="about-2">Cerita di baliknya</h2>' +
+          '<p>Kalau kamu tertarik mengetahui cerita di balik pembuatan aplikasi ini, silakan buka <a class="blog-link" href="https://andriono-h.blogspot.com/search/label/Ruang%20Hitung" target="_blank" rel="noopener">blog ayah Felix &amp; iko</a>.</p>' +
+          '<p class="about-close">Dibuat oleh Ayah.</p>' +
+        '</section>' +
+        '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="back-tentang">‹ Kembali</button></div>' +
+      '</div>' +
+      footerMarkup() +
+    '</main>';
+    focusMain();
   }
 
   function renderTeacherSettings() {
@@ -4509,14 +5705,7 @@
             '</div>' +
             '<p class="data-footnote">Kapasitas saat ini: ' + data.summary.totalStudents + ' dari 40 siswa. Login siswa memakai nama dan PIN.</p>' +
           '</section>' +
-          '<section class="panel" aria-labelledby="support-title">' +
-            '<div class="panel-head"><h2 id="support-title">Dukung Ruang Hitung</h2></div>' +
-            '<p class="panel-note">Ruang Hitung gratis, tanpa iklan. Kalau aplikasi ini membantu kelasmu, traktir pembuatnya lewat Sociabuzz — dukunganmu dipakai untuk menambah soal dan fitur baru.</p>' +
-            '<div class="teacher-actions" style="margin-top:18px">' +
-              '<a class="btn btn-amber btn-small" href="https://sociabuzz.com/andri_ndi/tribe" target="_blank" rel="noopener">Traktir lewat Sociabuzz</a>' +
-            '</div>' +
-            '<p class="data-footnote">Dukungan bersifat sukarela, tidak memengaruhi fitur apa pun di aplikasi.</p>' +
-          '</section>' +
+          creatorCardMarkup('full') +
         '</div>' +
       '</div>' +
       footerMarkup() +
@@ -4630,6 +5819,71 @@
     focusMain();
   }
 
+  function renderTkaResult() {
+    const hasil = state.tkaHasil;
+    if (!hasil) {
+      state.view = 'dashboard';
+      return renderDashboard();
+    }
+    const skor = Math.max(0, Math.min(100, Number(hasil.skor) || 0));
+    const benar = Number(hasil.benar) || 0;
+    const total = Number(hasil.total) || 0;
+    const mapelLabel = hasil.mapel === 'bi' ? 'Bahasa Indonesia' : 'Matematika';
+    const indikatorKeys = Object.keys(hasil.skorPerIndikator || {});
+    const indikatorRows = indikatorKeys.map(function (kode) {
+      const data = hasil.skorPerIndikator[kode] || {};
+      const b = Number(data.benar) || 0;
+      const t = Number(data.total) || 0;
+      const ratio = t > 0 ? b / t : 0;
+      return { kode, label: indikatorLabel(kode), b, t, ratio };
+    }).sort(function (a, b) { return a.ratio - b.ratio; });
+    const raporMarkup = indikatorRows.length ? '<section class="section-block" aria-labelledby="rapor-title"><div class="section-title-row"><h2 id="rapor-title">Rapor per indikator</h2></div><div class="tka-rapor">' + indikatorRows.map(function (row) {
+      return '<div class="tka-rapor-row"><span>' + esc(row.label) + '</span><span>' + row.b + ' dari ' + row.t + '</span></div>';
+    }).join('') + '</div></section>' : '';
+
+    const wrongQuestions = hasil.hasil.filter(function (item) { return item.benar === false; });
+    const wrongMarkup = wrongQuestions.length ? '<section class="section-block" aria-labelledby="wrong-title"><div class="section-title-row"><h2 id="wrong-title">Soal yang salah</h2></div>' + wrongQuestions.map(function (item) {
+      return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal #' + item.id) + '</h3><p><strong>Jawaban benar:</strong> ' + esc(item.jawabanBenar || item.kunciTampil) + '</p><p><strong>Pembahasan:</strong> ' + esc(item.pembahasan || 'Tidak tersedia.') + '</p></article>';
+    }).join('') + '</section>' : '';
+
+    const followUpButton = hasil.jenis === 'tka' && benar < total ? '<button type="button" class="btn btn-secondary" data-action="tka-followup">Latihan 5 soal</button>' : '';
+    const lanjutBiButton = hasil.jenis === 'tka' && hasil.mapel === 'mtk' ? '<button type="button" class="btn btn-primary" data-action="tka-lanjut-bi">Lanjut TKA BI</button>' : '';
+
+    const errorMarkup = state.tkaFollowUpError ? '<div class="alert alert-error" role="alert"><strong>Gagal meminta latihan lanjutan.</strong><span>' + esc(state.tkaFollowUpError) + '</span></div>' : '';
+
+    const rekapGabunganMarkup = state.tkaGabunganMtk && hasil.mapel === 'bi'
+      ? '<section class="section-block" aria-labelledby="rekap-title"><div class="section-title-row"><h2 id="rekap-title">Rekap TKA MTK + BI</h2></div><div class="tka-rapor">' +
+          '<div class="tka-rapor-row"><span>Skor Matematika</span><span>' + state.tkaGabunganMtk.skor + '</span></div>' +
+          '<div class="tka-rapor-row"><span>Skor Bahasa Indonesia</span><span>' + skor + '</span></div>' +
+          '<div class="tka-rapor-row"><span>Rata-rata</span><span>' + ((state.tkaGabunganMtk.skor + skor) / 2).toFixed(1) + '</span></div>' +
+        '</div><div class="modal-actions"><button type="button" class="btn btn-primary" data-action="tka-selesai-gabungan">Selesai</button></div></section>'
+      : '';
+
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell narrow">' +
+      topbarMarkup() +
+      (hasil.terlambat ? '<div class="alert alert-info" role="status"><strong>Waktu habis.</strong><span>Jawaban tetap dinilai.</span></div>' : '') +
+      '<div class="result-hero">' +
+        '<div class="result-ring-wrap">' + scoreRingMarkup(skor) +
+        '<div><div class="page-kicker"><span class="number">Hasil</span><span>Simulasi TKA ' + mapelLabel + '</span></div><h1>' + esc(resultTitle(skor)) + '</h1><p>Kamu menjawab benar ' + benar + ' dari ' + total + ' soal.</p></div></div>' +
+      '</div>' +
+      '<div class="dashboard-main">' +
+        '<div class="result-stats"><div class="result-stat"><span class="num">' + benar + '/' + total + '</span><span class="lbl">Benar</span></div></div>' +
+        '<div class="score-bar" role="progressbar" aria-label="Skor simulasi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + skor + '"><span style="width:' + skor + '%"></span></div>' +
+        (hasil.terlambat ? '<p class="result-note">Waktu habis — jawaban tetap dinilai.</p>' : '') +
+        rekapGabunganMarkup +
+        raporMarkup +
+        wrongMarkup +
+        errorMarkup +
+        '<div class="modal-actions">' +
+          followUpButton + lanjutBiButton +
+          '<button type="button" class="btn btn-primary" data-action="tka-ulangi">Ulangi simulasi</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="tka-kembali-dashboard">Kembali ke Beranda</button>' +
+        '</div>' +
+      '</div>' +
+    '</main>';
+    focusMain();
+  }
+
   function renderResult() {
     const data = state.result;
     if (!data) {
@@ -4663,8 +5917,8 @@
       topbarMarkup() +
       (isTimeout ? '<div class="alert alert-info" role="status"><strong>Waktu habis.</strong><span>Jawaban yang sudah tersimpan dikumpulkan otomatis.</span></div>' : '') +
       '<div class="result-hero">' +
-        '<div><div class="page-kicker"><span class="number">Hasil</span><span>' + modeTag(data.mode) + ' ' + esc(attempt.packageTitle) + '</span></div><h1>' + esc(heading) + '</h1><p>Kamu menjawab benar ' + data.correctCount + ' dari ' + data.totalQuestions + ' soal. Lihat ketepatan per topik untuk menentukan langkah berikutnya.</p></div>' +
-        '<div class="score-display"><span class="number">' + esc(data.score) + '</span><span class="out-of">dari 100</span></div>' +
+        '<div class="result-ring-wrap">' + scoreRingMarkup(percent) +
+        '<div><div class="page-kicker"><span class="number">Hasil</span><span>' + modeTag(data.mode) + ' ' + esc(attempt.packageTitle) + '</span></div><h1>' + esc(heading) + '</h1><p>Kamu menjawab benar ' + data.correctCount + ' dari ' + data.totalQuestions + ' soal. Lihat ketepatan per topik untuk menentukan langkah berikutnya.</p></div></div>' +
       '</div>' +
       '<div class="dashboard-main">' +
         '<div class="score-bar" role="progressbar" aria-label="Skor sesi" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percent + '"><span style="width:' + percent + '%"></span></div>' +
@@ -4672,7 +5926,7 @@
         modeNote +
         '<section class="section-block" aria-labelledby="stats-title"><div class="section-title-row"><h2 id="stats-title">Ketepatan per topik</h2><p>Topik dengan batang pendek adalah prioritas review.</p></div>' + topicStatsMarkup(stats) + '</section>' +
         reviewMarkup +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:32px">' +
+'<div class="result-actions">' +
           followUpButton +
           '<button type="button" class="btn btn-primary" data-action="back-dashboard">Kembali ke ruang belajar</button></div>' +
       '</div>' +
@@ -4710,23 +5964,58 @@
     }
     const opts = options || {};
     return '<div class="review-list">' + review.map(function (item) {
-      const verdict = item.selectedIndex == null ? 'Tidak dijawab' : item.isCorrect ? 'Benar' : 'Salah';
+      const tipe = item.tipe_soal || 'pg';
+      const isAnswered = tipe === 'pg'
+        ? (item.selectedIndex != null)
+        : (tipe === 'mcma' || tipe === 'kategori')
+          ? (Array.isArray(item.selectedIndex) && item.selectedIndex.length > 0)
+          : (item.selectedIndex !== '' && item.selectedIndex != null);
+      const verdict = !isAnswered ? 'Tidak dijawab' : item.isCorrect ? 'Benar' : 'Salah';
       const verdictClass = item.isCorrect ? 'correct' : 'wrong';
-      const optionsMarkup = item.options.map(function (option, index) {
-        let className = 'review-option';
-        let tags = '';
-        if (index === item.correctIndex) {
-          className += ' is-correct';
-          tags += '<span class="option-tag">Kunci</span>';
-        }
-        if (index === item.selectedIndex && index !== item.correctIndex) {
-          className += ' is-selected-wrong';
-          tags += '<span class="option-tag">Jawabanmu</span>';
-        } else if (index === item.selectedIndex) {
-          tags += '<span class="option-tag">Jawabanmu</span>';
-        }
-        return '<div class="' + className + '"><span class="letter">' + String.fromCharCode(65 + index) + '</span><span>' + esc(option) + tags + '</span></div>';
-      }).join('');
+
+      let optionsMarkup;
+      if (tipe === 'isian') {
+        optionsMarkup =
+          '<div class="review-option"><span>Jawabanmu:</span> ' + esc(item.selectedIndex || '—') + '</div>' +
+          '<div class="review-option"><span>Kunci:</span> ' + esc(String(item.correctIndex || '—')) + '</div>';
+      } else {
+        optionsMarkup = item.options.map(function (option, index) {
+          let className = 'review-option';
+          let tags = '';
+          if (tipe === 'mcma') {
+            const isCorrectOption = Array.isArray(item.correctIndex) && item.correctIndex.indexOf(index) !== -1;
+            const isSelected = Array.isArray(item.selectedIndex) && item.selectedIndex.indexOf(index) !== -1;
+            if (isCorrectOption) {
+              className += ' is-correct';
+              tags += '<span class="option-tag">Kunci</span>';
+            }
+            if (isSelected && !isCorrectOption) {
+              className += ' is-selected-wrong';
+              tags += '<span class="option-tag">Jawabanmu</span>';
+            } else if (isSelected) {
+              tags += '<span class="option-tag">Jawabanmu</span>';
+            }
+          } else if (tipe === 'kategori') {
+            const selectedVal = String(item.selectedIndex[index] || '').trim();
+            const correctVal = String(item.correctIndex[index] || '').trim();
+            const tag = selectedVal === '' ? '—' : selectedVal === correctVal ? 'Benar' : 'Salah';
+            tags += '<span class="option-tag">' + tag + '</span>';
+          } else {
+            if (index === item.correctIndex) {
+              className += ' is-correct';
+              tags += '<span class="option-tag">Kunci</span>';
+            }
+            if (index === item.selectedIndex && index !== item.correctIndex) {
+              className += ' is-selected-wrong';
+              tags += '<span class="option-tag">Jawabanmu</span>';
+            } else if (index === item.selectedIndex) {
+              tags += '<span class="option-tag">Jawabanmu</span>';
+            }
+          }
+          return '<div class="' + className + '"><span class="letter">' + String.fromCharCode(65 + index) + '</span><span>' + esc(option) + tags + '</span></div>';
+        }).join('');
+      }
+
       const flagButton = opts.attemptId
         ? '<div class="flag-row"><button type="button" class="btn btn-secondary btn-small" data-action="toggle-flag" data-attempt="' + esc(opts.attemptId) + '" data-question="' + esc(item.id) + '" data-flagged="' + (item.needsReview ? 'true' : 'false') + '">' + (item.needsReview ? 'Hapus tanda' : (state.role === 'student' ? 'Tandai belum paham' : 'Tandai untuk dibahas')) + '</button>' + (item.needsReview ? '<span class="flag-note">' + esc(item.flaggedBy || 'Ditandai') + (item.flagNote ? ': ' + esc(item.flagNote) : '') + '</span>' : '<span class="flag-note">Tandai soal yang perlu dibahas bersama.</span>') + '</div>'
         : '';
@@ -4824,6 +6113,753 @@
     focusMain();
   }
 
+  function latihanModeLabel(mode) {
+    var labels = {
+      'latihan': 'Latihan Biasa',
+      'ph': 'Persiapan PH',
+      'uts-ganjil': 'UTS Ganjil',
+      'uas-ganjil': 'UAS Ganjil',
+      'uts-genap': 'UTS Genap',
+      'uas-genap': 'UAS Genap',
+      'followup': 'Latihan 5 Soal'
+    };
+    return labels[mode] || 'Latihan';
+  }
+
+  function latihanGetPool(topik, modeId) {
+    if (!topik) return 0;
+    var m = topik.mode.find(function (x) { return x.id === modeId; });
+    return m ? m.jumlah : 0;
+  }
+
+  function latihanTopikAvailable() {
+    return !!(state.latihanTopik && (state.latihanTopik.mtk || state.latihanTopik.bi || state.latihanTopik.ipa || state.latihanTopik.pai));
+  }
+
+  function renderLatihanMode() {
+    if (!state.latihanTopik) {
+      app.innerHTML = '<main id="main" tabindex="-1" class="app-shell narrow">' +
+        topbarMarkup() +
+        '<div class="section-block">' +
+          '<div class="page-kicker"><span class="number">F</span><span>Latihan v2</span></div>' +
+          '<h1>Latihan v2</h1>' +
+          '<p>Memuat daftar soal...</p>' +
+        '</div>' +
+      '</main>' + tabbarMarkup('latihan');
+      focusMain();
+      Promise.all([
+        api('latihanGetTopik', state.token, 'mtk').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'bi').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'ipa').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'pai').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'ips').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'bing').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'pancasila').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'sbp').catch(function () { return null; })
+      ]).then(function (results) {
+        state.latihanTopik = { mtk: results[0], bi: results[1], ipa: results[2], pai: results[3], ips: results[4], bing: results[5], pancasila: results[6], sbp: results[7] };
+        render();
+      });
+      return;
+    }
+
+    var mtk = state.latihanTopik.mtk;
+    var bi = state.latihanTopik.bi;
+    var ipa = state.latihanTopik.ipa;
+    var pai = state.latihanTopik.pai;
+    var ips = state.latihanTopik.ips;
+    var bing = state.latihanTopik.bing;
+    var pancasila = state.latihanTopik.pancasila;
+    var sbp = state.latihanTopik.sbp;
+
+    if (!mtk && !bi && !ipa && !pai && !ips && !bing && !pancasila && !sbp) {
+      app.innerHTML = '<main id="main" tabindex="-1" class="app-shell narrow">' +
+        topbarMarkup() +
+        '<div class="section-block">' +
+          '<div class="page-kicker"><span class="number">F</span><span>Latihan v2</span></div>' +
+          '<h1>Latihan v2</h1>' +          '<p>Belum ada soal latihan.</p>' +
+          '<div class="modal-actions"><button type="button" class="btn btn-primary" data-action="latihan-kembali-dashboard">Kembali ke Beranda</button></div>' +
+        '</div>' +
+      '</main>' + tabbarMarkup('latihan');
+      focusMain();
+      return;
+    }
+
+    var modeDefs = [
+      { id: 'latihan', title: 'Latihan Biasa', desc: 'Latihan bebas per bab, 10/20/30 soal, tanpa timer.', tka: false },
+      { id: 'ph', title: 'Persiapan PH', desc: '10 soal dari satu sub-bab.', tka: false },
+      { id: 'uts-ganjil', title: 'UTS Ganjil', desc: 'Soal persiapan ujian, bab sudah ditentukan.', tka: false },
+      { id: 'uas-ganjil', title: 'UAS Ganjil', desc: 'Soal persiapan ujian, bab sudah ditentukan.', tka: false },
+      { id: 'uts-genap', title: 'UTS Genap', desc: 'Soal persiapan ujian, bab sudah ditentukan.', tka: false },
+      { id: 'uas-genap', title: 'UAS Genap', desc: 'Soal persiapan ujian, bab sudah ditentukan.', tka: false },
+      { id: 'tka-mtk', title: 'TKA Matematika', desc: 'Simulasi TKA: 30 soal, 75 menit.', tka: true },
+      { id: 'tka-bi', title: 'TKA Bahasa Indonesia', desc: 'Simulasi TKA: 30 soal, 75 menit.', tka: true }
+    ];
+
+    var cardsMarkup = modeDefs.map(function (def) {
+      var locked = false;
+      var info = '';
+      var button = '';
+      if (def.tka) {
+        info = def.desc;
+        button = '<button type="button" class="btn btn-primary" data-action="latihan-mode" data-mode="' + def.id + '">Pilih</button>';
+      } else {
+        var poolMtk = latihanGetPool(mtk, def.id);
+        var poolBi = latihanGetPool(bi, def.id);
+        var poolIpa = latihanGetPool(ipa, def.id);
+        var poolPai = latihanGetPool(pai, def.id);
+        var poolIps = latihanGetPool(ips, def.id);
+        var poolBing = latihanGetPool(bing, def.id);
+        var poolPancasila = latihanGetPool(pancasila, def.id);
+        var poolSbp = latihanGetPool(sbp, def.id);
+        locked = poolMtk === 0 && poolBi === 0 && poolIpa === 0 && poolPai === 0 && poolIps === 0 && poolBing === 0 && poolPancasila === 0 && poolSbp === 0;
+        info = 'MTK: ' + (mtk ? (poolMtk + ' soal') : 'belum ada soal')
+          + ' · BI: ' + (bi ? (poolBi + ' soal') : 'belum ada soal')
+          + ' · IPA: ' + (ipa ? (poolIpa + ' soal') : 'belum ada soal')
+          + ' · PAI: ' + (pai ? (poolPai + ' soal') : 'belum ada soal')
+          + ' · IPS: ' + (ips ? (poolIps + ' soal') : 'belum ada soal')
+          + ' · BIng: ' + (bing ? (poolBing + ' soal') : 'belum ada soal')
+          + ' · Pancasila: ' + (pancasila ? (poolPancasila + ' soal') : 'belum ada soal')
+          + ' · SBP: ' + (sbp ? (poolSbp + ' soal') : 'belum ada soal');
+        if (locked) {
+          button = '<button type="button" class="btn btn-primary" disabled>Pilih</button>';
+        } else {
+          button = '<button type="button" class="btn btn-primary" data-action="latihan-mode" data-mode="' + def.id + '">Pilih</button>';
+        }
+      }
+      return '<article class="exam-card' + (locked ? ' is-locked' : '') + '" data-mode-cat="' + (def.tka ? 'tka' : (def.id.indexOf('uts') === 0 || def.id.indexOf('uas') === 0 ? 'asas' : 'latihan')) + '" data-mode-locked="' + (locked ? '1' : '0') + '" data-mode-text="' + esc((def.title + ' ' + def.desc + ' ' + info).toLowerCase()) + '">' +
+        '<div class="page-kicker"><span class="number">F</span><span>Latihan v2</span></div>' +
+        '<h2>' + def.title + '</h2>' +
+        '<p>' + def.desc + '</p>' +
+        '<p><small>' + info + '</small></p>' +
+        (locked ? '<p class="text-muted">Belum ada soal untuk mode ini.</p>' : '') +
+        button +
+      '</article>';
+    }).join('');
+
+    // Cari + filter (Fase 1, mockup): memakai data latihanGetTopik() yang sudah dimuat
+    // (pool per mode dihitung di atas). 'ASAS' memetakan ke mode UTS/UAS. 'Belum selesai'
+    // = mode yang punya soal tersedia (bisa dikerjakan) — penyelesaian per mode belum
+    // dilacak engine, jadi definisi ini dicatat di sini.
+    var latihanFilter = state.latihanFilter || 'semua';
+    var latihanSearch = state.latihanSearch || '';
+    var filterChip = function (id, label) {
+      return '<button type="button" class="chip' + (latihanFilter === id ? ' on' : '') + '" data-action="latihan-filter" data-filter="' + id + '">' + label + '</button>';
+    };
+
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
+      topbarMarkup() +
+      '<div class="section-block">' +
+        '<div class="page-kicker"><span class="number">F</span><span>Latihan v2</span></div>' +
+        '<h1>Latihan v2</h1>' +
+        '<p>Latihan &amp; Simulasi — pilih mode latihan.</p>' +
+        '<input class="latihan-search" id="latihan-search" type="search" placeholder="🔎  Cari mode latihan…" value="' + esc(latihanSearch) + '" aria-label="Cari mode latihan">' +
+        '<div class="filter-chips" role="group" aria-label="Filter mode latihan">' +
+          filterChip('semua', 'Semua') + filterChip('tka', 'TKA') + filterChip('asas', 'ASAS') + filterChip('belum', 'Belum selesai') +
+        '</div>' +
+      '</div>' +
+      '<div class="latihan-mode-grid">' + cardsMarkup + '</div>' +
+      '<p class="result-note" id="latihan-filter-empty" hidden>Tidak ada mode yang cocok dengan pencarian atau filter.</p>' +
+      '<p class="result-note">Soal latihan tidak menggunakan timer. Pembahasan terbuka setelah kamu mengumpulkan semua jawaban.</p>' +
+    '</main>' + tabbarMarkup('latihan');
+    focusMain();
+    // Filter client-side (tanpa render ulang) agar fokus kolom cari tidak hilang saat mengetik.
+    var applyLatihanFilter = function () {
+      var q = (state.latihanSearch || '').toLowerCase();
+      var f = state.latihanFilter || 'semua';
+      var visible = 0;
+      $all('.latihan-mode-grid .exam-card').forEach(function (card) {
+        var text = card.getAttribute('data-mode-text') || '';
+        var cat = card.getAttribute('data-mode-cat') || '';
+        var locked = card.getAttribute('data-mode-locked') === '1';
+        var ok = true;
+        if (q && text.indexOf(q) === -1) ok = false;
+        if (f === 'tka' && cat !== 'tka') ok = false;
+        if (f === 'asas' && cat !== 'asas') ok = false;
+        if (f === 'belum' && locked) ok = false;
+        card.style.display = ok ? '' : 'none';
+        if (ok) visible++;
+      });
+      var empty = $('#latihan-filter-empty');
+      if (empty) empty.hidden = visible !== 0;
+    };
+    var searchInput = $('#latihan-search');
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        state.latihanSearch = searchInput.value;
+        applyLatihanFilter();
+      });
+    }
+    applyLatihanFilter();
+  }
+
+  function renderLatihanTopik() {
+    if (!state.latihanTopik) {
+      renderLatihanMode();
+      return;
+    }
+
+    var mode = state.latihanMode || 'latihan';
+    var modeLabel = latihanModeLabel(mode);
+    var topik = state.latihanMapel ? state.latihanTopik[state.latihanMapel] : null;
+    var mapelLabels = { 'mtk': 'Matematika', 'bi': 'Bahasa Indonesia', 'ipa': 'IPA', 'pai': 'PAI', 'ips': 'IPS', 'bing': 'Bahasa Inggris', 'pancasila': 'Pancasila', 'sbp': 'SBP' };
+    var mapelLabel = mapelLabels[state.latihanMapel] || '';
+
+    if (!state.latihanMapel) {
+      app.innerHTML = '<main id="main" tabindex="-1" class="app-shell narrow">' +
+        topbarMarkup() +
+        '<div class="section-block">' +
+          '<div class="page-kicker"><span class="number">F</span><span>' + modeLabel + '</span></div>' +
+          '<h1>' + modeLabel + '</h1>' +
+          '<p>Langkah 1 — pilih mapel.</p>' +
+          '<div class="modal-actions">' +
+            '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="mtk"' + (state.latihanTopik.mtk ? '' : ' disabled') + '>Matematika</button>' +
+            '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="bi"' + (state.latihanTopik.bi ? '' : ' disabled') + '>Bahasa Indonesia</button>' +
+            '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="ipa"' + (state.latihanTopik.ipa ? '' : ' disabled') + '>IPA</button>' +
+            '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="pai"' + (state.latihanTopik.pai ? '' : ' disabled') + '>PAI</button>' +
+            '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="ips"' + (state.latihanTopik.ips ? '' : ' disabled') + '>IPS</button>' +
+            '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="bing"' + (state.latihanTopik.bing ? '' : ' disabled') + '>Bahasa Inggris</button>' +
+            '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="pancasila"' + (state.latihanTopik.pancasila ? '' : ' disabled') + '>Pancasila</button>' +
+            '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="sbp"' + (state.latihanTopik.sbp ? '' : ' disabled') + '>SBP</button>' +
+            '<button type="button" class="btn btn-ghost" data-action="latihan-kembali-dashboard">Kembali</button>' +
+          '</div>' +
+          (state.latihanTopik.bi ? '' : '<p class="result-note">Belum ada soal Bahasa Indonesia.</p>') +
+          (state.latihanTopik.ipa ? '' : '<p class="result-note">Belum ada soal IPA.</p>') +
+          (state.latihanTopik.pai ? '' : '<p class="result-note">Belum ada soal PAI.</p>') +
+          (state.latihanTopik.ips ? '' : '<p class="result-note">Belum ada soal IPS.</p>') +
+          (state.latihanTopik.bing ? '' : '<p class="result-note">Belum ada soal Bahasa Inggris.</p>') +
+          (state.latihanTopik.pancasila ? '' : '<p class="result-note">Belum ada soal Pancasila.</p>') +
+          (state.latihanTopik.sbp ? '' : '<p class="result-note">Belum ada soal SBP.</p>') +
+        '</div>' +
+      '</main>' + tabbarMarkup('latihan');
+      focusMain();
+      return;
+    }
+    if (!topik) {
+      app.innerHTML = '<main id="main" tabindex="-1" class="app-shell narrow">' +
+        topbarMarkup() +
+        '<div class="section-block">' +
+          '<div class="page-kicker"><span class="number">F</span><span>' + modeLabel + '</span></div>' +
+          '<h1>' + modeLabel + ' — ' + mapelLabel + '</h1>' +
+          '<p>Belum ada soal untuk mapel ini.</p>' +
+          '<div class="modal-actions"><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="mtk">Matematika</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="bi">Bahasa Indonesia</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="ipa">IPA</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="pai">PAI</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="ips">IPS</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="bing">Bahasa Inggris</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="pancasila">Pancasila</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="sbp">SBP</button><button type="button" class="btn btn-ghost" data-action="latihan-kembali-dashboard">Kembali</button></div>' +
+        '</div>' +
+      '</main>' + tabbarMarkup('latihan');
+      focusMain();
+      return;
+    }
+
+    var modeObj = topik.mode.find(function (m) { return m.id === mode; });
+    if (!modeObj && mode !== 'latihan') {
+      app.innerHTML = '<main id="main" tabindex="-1" class="app-shell narrow">' +
+        topbarMarkup() +
+        '<div class="section-block">' +
+          '<div class="page-kicker"><span class="number">F</span><span>' + modeLabel + '</span></div>' +
+          '<h1>' + modeLabel + ' — ' + mapelLabel + '</h1>' +
+          '<p>Mode ini belum tersedia untuk mapel ini.</p>' +
+          '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="latihan-ganti-mapel">Kembali</button></div>' +
+        '</div>' +
+      '</main>' + tabbarMarkup('latihan');
+      focusMain();
+      return;
+    }
+
+    // Inisialisasi default bab / subbab saat pertama kali mapel dipilih
+    if (!state.latihanBabInitialized) {
+      state.latihanBabInitialized = true;
+      if (mode === 'latihan' && topik.bab) {
+        state.latihanBabDipilih = topik.bab.map(function (b) { return b.bab; });
+      }
+      if (mode === 'ph' && topik.bab && topik.bab[0] && topik.bab[0].subbab && topik.bab[0].subbab[0]) {
+        if (!state.latihanSubbabDipilih) {
+          state.latihanSubbabDipilih = topik.bab[0].subbab[0].subbab;
+        }
+      }
+    }
+
+    var errorMarkup = '';
+    if (state.latihanTopikError) {
+      var displayedError = state.latihanTopikError;
+      if (displayedError.indexOf('Selesaikan dulu') === -1 && displayedError.indexOf('belum tersedia') === -1) {
+        displayedError = 'Latihan butuh internet. Periksa internet, lalu coba lagi.';
+      }
+      errorMarkup = '<div class="alert alert-error" role="alert"><strong>Gagal memulai latihan.</strong><span>' + esc(displayedError) + '</span><button type="button" class="btn btn-primary" data-action="latihan-mulai-paket">Coba lagi</button></div>';
+    }
+
+    var jumlahOptions = '';
+    var bodyMarkup = '';
+    if (mode === 'latihan') {
+      var babRows = topik.bab.map(function (bab) {
+        var checked = state.latihanBabDipilih.indexOf(bab.bab) !== -1;
+        return '<label class="latihan-bab-check">' +
+          '<input type="checkbox" data-action="latihan-toggle-bab" data-bab="' + esc(bab.bab) + '"' + (checked ? ' checked' : '') + '> ' +
+          '<span>' + esc(bab.bab) + ' <small>(' + bab.jumlah + ' soal)</small></span>' +
+        '</label>';
+      }).join('');
+      jumlahOptions = '<div class="latihan-bab-check"><strong>Jumlah soal:</strong>' +
+        [10, 20, 30].map(function (n) {
+          return ' <button type="button" class="btn btn-ghost btn-small' + (state.latihanJumlahDipilih === n ? ' is-selected' : '') + '" data-action="latihan-jumlah" data-jumlah="' + n + '">' + n + '</button>';
+        }).join('') + '</div>';
+      bodyMarkup = '<div class="section-block"><h2>Pilih bab</h2>' + babRows + jumlahOptions + '</div>';
+    } else if (mode === 'ph') {
+      var subbabRows = topik.bab.map(function (bab) {
+        return bab.subbab.map(function (sub) {
+          var checked = state.latihanSubbabDipilih === sub.subbab;
+          return '<label class="latihan-bab-check">' +
+            '<input type="radio" name="latihan-subbab" data-action="latihan-toggle-subbab" data-subbab="' + esc(sub.subbab) + '"' + (checked ? ' checked' : '') + '> ' +
+            '<span>' + esc(sub.subbab) + ' <small>(' + sub.jumlah + ' soal)</small></span>' +
+          '</label>';
+        }).join('');
+      }).join('');
+      bodyMarkup = '<div class="section-block"><h2>Pilih sub-bab</h2>' + subbabRows + '<p class="result-note">Jumlah soal: 10.</p></div>';
+    } else {
+      var presetBab = modeObj ? modeObj.bab : [];
+      var presetRows = presetBab.map(function (bab) {
+        return '<div class="latihan-bab-check"><span>' + esc(bab) + '</span></div>';
+      }).join('');
+      var defaultJumlah = mode.indexOf('uts') !== -1 ? 20 : 30;
+      if (!state.latihanJumlahDipilih || (state.latihanJumlahDipilih === 10 && mode !== 'latihan')) {
+        state.latihanJumlahDipilih = defaultJumlah;
+      }
+      jumlahOptions = '<div class="latihan-bab-check"><strong>Jumlah soal:</strong>' +
+        [20, 30].map(function (n) {
+          return ' <button type="button" class="btn btn-ghost btn-small' + (state.latihanJumlahDipilih === n ? ' is-selected' : '') + '" data-action="latihan-jumlah" data-jumlah="' + n + '">' + n + '</button>';
+        }).join('') + '</div>';
+      bodyMarkup = '<div class="section-block"><h2>Bab preset</h2>' + presetRows + jumlahOptions + '</div>';
+    }
+
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell narrow">' +
+      topbarMarkup() +
+      '<div class="section-block">' +
+        '<div class="page-kicker"><span class="number">F</span><span>' + modeLabel + '</span></div>' +
+        '<h1>' + modeLabel + ' — ' + mapelLabel + '</h1>' +
+        '<p>Langkah 2 — pilih materi dan jumlah soal.</p>' +
+        errorMarkup +
+        bodyMarkup +
+        '<div class="modal-actions">' +
+          '<button type="button" class="btn btn-primary" data-action="latihan-mulai-paket">Mulai latihan</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="latihan-ganti-mapel">Kembali</button>' +
+        '</div>' +
+      '</div>' +
+    '</main>' + tabbarMarkup('latihan');
+    focusMain();
+  }
+
+  function renderLatihan() {
+    if (!state.latihan) {
+      state.view = 'dashboard';
+      return renderDashboard();
+    }
+
+    var latihan = state.latihan;
+    var questions = latihan.questions;
+    if (!questions.length) {
+      state.view = 'dashboard';
+      return renderDashboard();
+    }
+    var index = Math.min(Math.max(0, latihan.index), questions.length - 1);
+    latihan.index = index;
+    var question = questions[index];
+    var selected = latihan.answers[question.id];
+    var answeredCount = questions.length - latihanUnansweredCount();
+    var progress = Math.round((answeredCount / questions.length) * 100);
+    var isFirst = index === 0;
+    var isLast = index === questions.length - 1;
+    var mapelLabelMap = { mtk: 'Matematika', bi: 'Bahasa Indonesia', ipa: 'IPA', ips: 'IPS', bing: 'Bahasa Inggris', pai: 'PAI' };
+    var mapelLabel = mapelLabelMap[latihan.mapel] || '';
+    var modeLabel = latihanModeLabel(latihan.mode);
+
+    var stimulus = question.stimulus_id ? latihan.stimuli.find(function (s) { return s.id === question.stimulus_id; }) : null;
+    var stimulusMarkup = stimulus ? '<div class="tka-stimulus"><h2>' + (latihan.mapel === 'bi' ? 'Bacaan' : 'Data') + '</h2><p>' + textBlock(stimulus.isi) + '</p></div>' : '';
+    var ragu = !!latihan.ragu[question.id];
+
+    var optionMarkup = '';
+    if (question.tipe_soal === 'pg') {
+      optionMarkup = '<fieldset class="answer-list"><legend class="sr-only">Pilih satu jawaban</legend>' +
+        question.opsi.map(function (opsi, opsiIndex) {
+          var isSel = selected === opsiIndex;
+          return '<label class="answer-option' + (isSel ? ' is-selected' : '') + '">' +
+            '<input type="radio" name="latihan-answer" data-action="latihan-jawab-pg" data-index="' + index + '" data-opsi="' + opsiIndex + '"' + (isSel ? ' checked' : '') + '>' +
+            '<span class="option-letter">' + String.fromCharCode(65 + opsiIndex) + '</span>' +
+            '<span class="option-text">' + esc(opsi) + '</span>' +
+          '</label>';
+        }).join('') + '</fieldset>';
+    } else if (question.tipe_soal === 'mcma') {
+      optionMarkup = '<p class="tipe-note">Jawaban benar lebih dari satu.</p><fieldset class="answer-list"><legend class="sr-only">Pilih semua jawaban yang benar</legend>' +
+        question.opsi.map(function (opsi, opsiIndex) {
+          var arr = Array.isArray(selected) ? selected : [];
+          var isSel = arr.indexOf(opsiIndex) !== -1;
+          return '<label class="answer-option' + (isSel ? ' is-selected' : '') + '">' +
+            '<input type="checkbox" data-action="latihan-jawab-mcma" data-index="' + index + '" data-opsi="' + opsiIndex + '"' + (isSel ? ' checked' : '') + '>' +
+            '<span class="option-letter">' + String.fromCharCode(65 + opsiIndex) + '</span>' +
+            '<span class="option-text">' + esc(opsi) + '</span>' +
+          '</label>';
+        }).join('') + '</fieldset>';
+    } else if (question.tipe_soal === 'kategori') {
+      var kategoriMode = tkaKategoriMode(question);
+      var cleanOpsi = function (text) {
+        var s = String(text || '');
+        var idx = s.indexOf(':');
+        if (idx !== -1) s = s.slice(idx + 1).trim();
+        return s;
+      };
+      optionMarkup = '<div class="tka-kategori-list">' +
+        question.opsi.map(function (opsi, opsiIndex) {
+          var arr = Array.isArray(selected) ? selected : [null, null, null];
+          var nilai = arr[opsiIndex];
+          var btnLabel = kategoriMode === 'Sesuai' ? ['Sesuai', 'Tidak Sesuai'] : ['Benar', 'Salah'];
+          return '<div class="tka-kategori-row">' +
+            '<span class="kategori-label">' + esc(cleanOpsi(opsi)) + '</span>' +
+            '<div class="kategori-actions">' +
+              '<button type="button" class="btn btn-small' + (nilai === btnLabel[0] ? ' is-selected' : '') + '" data-action="latihan-jawab-kategori" data-index="' + index + '" data-pos="' + opsiIndex + '" data-nilai="' + btnLabel[0] + '" aria-pressed="' + (nilai === btnLabel[0]) + '">' + btnLabel[0] + '</button>' +
+              '<button type="button" class="btn btn-small' + (nilai === btnLabel[1] ? ' is-selected' : '') + '" data-action="latihan-jawab-kategori" data-index="' + index + '" data-pos="' + opsiIndex + '" data-nilai="' + btnLabel[1] + '" aria-pressed="' + (nilai === btnLabel[1]) + '">' + btnLabel[1] + '</button>' +
+            '</div>' +
+          '</div>';
+        }).join('') + '</div>';
+    } else if (question.tipe_soal === 'isian') {
+      var existing = typeof selected === 'string' ? selected : '';
+      optionMarkup = '<div class="answer-list isian-list"><input type="text" class="text-input" data-action="latihan-jawab-isian" data-index="' + index + '" value="' + esc(existing) + '" placeholder="Tulis jawabanmu di sini"></div>';
+    }
+
+    var submitError = state.latihanSubmitError ? '<div class="alert alert-error" role="alert"><strong>Gagal mengumpulkan.</strong><span>' + esc(state.latihanSubmitError) + '</span><button type="button" class="btn btn-primary" data-action="latihan-kumpul">Coba lagi</button></div>' : '';
+
+    var mapButtons = questions.map(function (q, i) {
+      var answered = false;
+      var ans = latihan.answers[q.id];
+      if (ans != null) {
+        if (Array.isArray(ans)) {
+          answered = ans.length > 0 && !ans.some(function (v) { return v == null; });
+        } else {
+          answered = String(ans).trim() !== '';
+        }
+      }
+      return '<button type="button" class="map-button' + (answered ? ' is-answered' : '') + (i === index ? ' is-current' : '') + (latihan.ragu[q.id] ? ' is-ragu' : '') + '" data-action="latihan-pindah" data-index="' + i + '">' + (i + 1) + '</button>';
+    }).join('');
+
+    var questionMeta = '<span class="question-number">Soal ' + (index + 1) + '</span>' +
+      '<span>' + esc(question.bab || '') + (question.subbab ? ' · ' + esc(question.subbab) : '') + (question.level ? ' · ' + esc(question.level) : '') + '</span>';
+
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
+      '<div class="quiz-shell">' +
+        '<div class="quiz-top">' +
+          '<div class="quiz-top-row">' +
+            '<button type="button" class="quiz-back" data-action="latihan-kembali-dashboard" aria-label="Kembali">←</button>' +
+            '<div class="quiz-title">' + esc(mapelLabel) + (question.bab ? ' · ' + esc(question.bab) : '') + '</div>' +
+            '<div class="quiz-chip">Tanpa batas waktu</div>' +
+          '</div>' +
+          '<div class="quiz-progress-row"><span>Soal ' + (index + 1) + ' dari ' + questions.length + '</span><span>' + progress + '%</span></div>' +
+          '<div class="progress-track" role="progressbar" aria-label="Soal terjawab" aria-valuemin="0" aria-valuemax="' + questions.length + '" aria-valuenow="' + answeredCount + '"><span style="width:' + progress + '%"></span></div>' +
+        '</div>' +
+        '<article class="quiz-card" aria-labelledby="question-text">' +
+          '<div class="question-meta">' + questionMeta + '</div>' +
+          '<h1 class="question-text" id="question-text">' + esc(question.pertanyaan) + '</h1>' +
+          stimulusMarkup +
+          optionMarkup +
+          '<div class="quiz-save-status"><span id="save-status" aria-live="polite">' + (answeredCount > 0 ? 'Jawaban tersimpan di perangkat ini.' : 'Belum dijawab.') + '</span><span>' + answeredCount + ' dari ' + questions.length + ' terjawab</span></div>' +
+          submitError +
+        '</article>' +
+        '<div class="quiz-footer">' +
+          '<div class="quiz-footer-group"><button type="button" class="btn btn-ghost btn-small" data-action="latihan-kembali-dashboard">Keluar</button><button type="button" class="btn btn-secondary btn-small" data-action="latihan-buka-peta">Daftar soal</button></div>' +
+          '<div class="quiz-footer-group"><button type="button" class="btn btn-secondary" data-action="latihan-sebelum"' + (isFirst ? ' disabled' : '') + '>Sebelumnya</button><button type="button" class="btn btn-secondary" data-action="latihan-ragu">Ragu-ragu</button>' +
+            (isLast ? '<button type="button" class="btn btn-primary" data-action="latihan-kumpul">Kumpulkan jawaban</button>' : '<button type="button" class="btn btn-primary" data-action="latihan-berikut">Berikutnya</button>') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<dialog class="modal" id="question-dialog" aria-labelledby="map-title"><div class="modal-inner"><h2 id="map-title">Daftar soal</h2><p>Soal yang sudah dijawab ditandai. Pilih nomor untuk berpindah.</p><div class="question-map">' + mapButtons + '</div><div class="map-legend"><span><i class="answered"></i>Sudah dijawab</span><span><i></i>Belum dijawab</span><span><i class="ragu"></i>Ragu-ragu</span></div><div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="latihan-tutup-peta">Tutup</button><button type="button" class="btn btn-primary" data-action="latihan-kumpul">Kumpulkan</button></div></div></dialog>' +
+    '</main>';
+
+    focusMain();
+  }
+
+  function startLatihanPaket() {
+    if (!state.latihanMapel || !state.latihanMode) return;
+    var mode = state.latihanMode;
+    var mapel = state.latihanMapel;
+    var topik = state.latihanTopik[mapel];
+    if (!topik) {
+      state.latihanTopikError = 'Belum ada soal latihan untuk mapel ini.';
+      render();
+      return;
+    }
+    var bab = [];
+    var jumlah = state.latihanJumlahDipilih || 10;
+    var subbab = '';
+    if (mode === 'latihan') {
+      bab = state.latihanBabDipilih.slice();
+      if (!bab.length) {
+        state.latihanTopikError = 'Pilih minimal satu bab.';
+        render();
+        return;
+      }
+    } else if (mode === 'ph') {
+      subbab = state.latihanSubbabDipilih || '';
+      if (!subbab) {
+        state.latihanTopikError = 'Pilih sub-bab terlebih dahulu.';
+        render();
+        return;
+      }
+      var foundBab = topik.bab.find(function (b) {
+        return b.subbab.some(function (s) { return s.subbab === subbab; });
+      });
+      if (foundBab) bab = [foundBab.bab];
+      else {
+        state.latihanTopikError = 'Sub-bab tidak ditemukan.';
+        render();
+        return;
+      }
+      jumlah = 10;
+    } else {
+      var modeObj = topik.mode.find(function (m) { return m.id === mode; });
+      if (!modeObj) {
+        state.latihanTopikError = 'Mode ini belum tersedia untuk mapel ini.';
+        render();
+        return;
+      }
+      bab = modeObj.bab.slice();
+      if (!bab.length) {
+        state.latihanTopikError = 'Belum ada soal untuk mode ini.';
+        render();
+        return;
+      }
+    }
+    state.latihanTopikError = '';
+    api('latihanGetPaket', state.token, mapel, bab, jumlah, mode, subbab)
+      .then(function (res) {
+        if (!res || !res.ok) {
+          state.latihanTopikError = res && res.message ? res.message : 'Gagal memulai latihan.';
+          render();
+          return;
+        }
+        state.latihan = {
+          attemptId: res.attemptId,
+          mapel: res.mapel,
+          mode: res.mode || mode,
+          bab: res.bab || bab,
+          jumlah: res.totalSoal || jumlah,
+          subbab: subbab || '',
+          questions: res.questions || [],
+          stimuli: res.stimuli || [],
+          answers: {},
+          ragu: {},
+          index: 0,
+          kurang: !!res.kurang
+        };
+        state.view = 'latihan';
+        render();
+      })
+      .catch(function (err) {
+        state.latihanTopikError = err && err.message ? err.message : 'Network error';
+        render();
+      });
+  }
+
+  function submitLatihan(reason) {
+    if (state.submitting) return;
+    if (!state.latihan) return;
+    var unanswered = latihanUnansweredCount();
+    var proceed = function () {
+      state.submitting = true;
+      var btn = document.querySelector('[data-action="latihan-kumpul"]');
+      if (btn) setButtonBusy(btn, true);
+      api('latihanSubmit', state.token, state.latihan.attemptId, state.latihan.answers)
+        .then(function (res) {
+          state.submitting = false;
+          if (btn) setButtonBusy(btn, false);
+          if (!res || !res.ok) {
+            state.latihanSubmitError = res && res.message ? res.message : 'Gagal mengumpulkan latihan.';
+            render();
+            return;
+          }
+          // Hasil server tidak membawa teks pertanyaan (hanya id/kunciTampil/
+          // pembahasan) — lengkapi dari paket yang masih di state sebelum
+          // state.latihan dihapus, supaya layar hasil bisa menampilkan soal yang salah.
+          var latihanQuestions = state.latihan.questions || [];
+          var enrichedHasil = (res.hasil || []).map(function (item) {
+            var q = latihanQuestions.filter(function (qq) { return qq.id === item.id; })[0];
+            if (!q) return item;
+            item.pertanyaan = q.pertanyaan;
+            if (q.tipe_soal === 'pg') {
+              var idx = ['A', 'B', 'C', 'D'].indexOf(item.kunciTampil);
+              item.jawabanBenar = idx >= 0 ? q.opsi[idx] : item.kunciTampil;
+            } else if (q.tipe_soal === 'mcma') {
+              var huruf = String(item.kunciTampil || '').split(',');
+              item.jawabanBenar = huruf.map(function (h) {
+                var i = ['A', 'B', 'C', 'D'].indexOf(h.trim());
+                return i >= 0 ? q.opsi[i] : h.trim();
+              }).join('; ');
+            } else {
+              item.jawabanBenar = item.kunciTampil;
+            }
+            return item;
+          });
+          state.latihanHasil = {
+            skor: res.skor,
+            benar: res.benar,
+            total: res.total,
+            perBab: res.perBab || [],
+            hasil: enrichedHasil,
+            mapel: state.latihan.mapel,
+            mode: state.latihan.mode,
+            attemptId: state.latihan.attemptId
+          };
+          state.latihan = null;
+          state.latihanSubmitError = '';
+          state.view = 'latihan-hasil';
+          render();
+        })
+        .catch(function (err) {
+          state.submitting = false;
+          if (btn) setButtonBusy(btn, false);
+          state.latihanSubmitError = err && err.message ? err.message : 'Network error';
+          render();
+        });
+    };
+
+    if (reason === 'timeout') {
+      proceed();
+      return;
+    }
+
+    confirmDialog({
+      title: 'Kumpulkan latihan ini?',
+      message: unanswered > 0
+        ? 'Masih ada ' + unanswered + ' soal yang belum dijawab. Jawaban kosong akan dihitung salah.'
+        : 'Semua soal sudah dijawab. Kunci jawaban dan pembahasan akan terbuka setelah dikumpulkan.',
+      confirmLabel: 'Ya, kumpulkan',
+      cancelLabel: 'Periksa lagi',
+      danger: unanswered > 0
+    }).then(function (confirmed) {
+      if (!confirmed) return;
+      proceed();
+    });
+  }
+
+  // Cincin skor Hasil (mockup; tambahan visual — isi engine tetap, tanpa sistem poin).
+  function scoreRingMarkup(skor) {
+    var pct = Math.max(0, Math.min(100, Number(skor) || 0));
+    var dash = (402 * pct / 100).toFixed(1);
+    return '<svg class="ring" viewBox="0 0 148 148" role="img" aria-label="Skor ' + pct + ' dari 100">' +
+      '<circle cx="74" cy="74" r="64" fill="none" style="stroke:var(--p-track)" stroke-width="12"/>' +
+      '<circle cx="74" cy="74" r="64" fill="none" style="stroke:var(--teal)" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + dash + ' 402" transform="rotate(-90 74 74)"/>' +
+      '<text class="ring-num" x="74" y="80" text-anchor="middle">' + pct + '</text>' +
+      '<text class="ring-lbl" x="74" y="100" text-anchor="middle">skor kamu</text>' +
+    '</svg>';
+  }
+
+  function resultTitle(skor) {
+    return skor >= 80 ? 'Luar biasa! 🎉' : skor >= 50 ? 'Kerja bagus!' : 'Awal yang baik — ayo ulangi!';
+  }
+
+  function renderLatihanHasil() {
+    if (!state.latihanHasil) {
+      state.view = 'dashboard';
+      return renderDashboard();
+    }
+    var hasil = state.latihanHasil;
+    var skor = Math.round(hasil.skor || 0);
+var mapelLabel = ({ mtk: 'Matematika', bi: 'Bahasa Indonesia', ipa: 'IPA', ips: 'IPS', bing: 'Bahasa Inggris', pai: 'PAI' })[hasil.mapel] || '';
+    var modeLabel = latihanModeLabel(hasil.mode);
+
+    var perBabMarkup = hasil.perBab && hasil.perBab.length
+      ? '<section class="section-block" aria-labelledby="perbab-title"><div class="section-title-row"><h2 id="perbab-title">Rapor per bab</h2></div><div class="tka-rapor">' +
+        hasil.perBab.map(function (row) {
+          return '<div class="tka-rapor-row"><span>' + esc(row.bab) + '</span><span>' + row.benar + ' dari ' + row.total + '</span></div>';
+        }).join('') + '</div></section>'
+      : '';
+
+    var wrongQuestions = hasil.hasil.filter(function (item) { return item.benar === false; });
+    var wrongMarkup = wrongQuestions.length
+      ? '<section class="section-block" aria-labelledby="wrong-title"><div class="section-title-row"><h2 id="wrong-title">Soal yang salah</h2></div>' +
+        wrongQuestions.map(function (item) {
+return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal #' + item.id) + '</h3><p><strong>Jawaban benar:</strong> ' + esc(item.jawabanBenar || item.kunciTampil) + '</p><p><strong>Pembahasan:</strong> ' + esc(item.pembahasan || 'Tidak tersedia.') + '</p></article>';
+        }).join('') + '</section>'
+      : '';
+
+    var errorMarkup = state.latihanFollowUpError
+      ? '<div class="alert alert-error" role="alert"><strong>Gagal meminta latihan lanjutan.</strong><span>' + esc(state.latihanFollowUpError) + '</span></div>'
+      : '';
+
+    var followUpButton = wrongQuestions.length
+      ? '<button type="button" class="btn btn-secondary" data-action="latihan-followup">Latihan 5 soal</button>'
+      : '';
+
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell narrow">' +
+      topbarMarkup() +
+      '<div class="result-hero">' +
+        '<div class="result-ring-wrap">' + scoreRingMarkup(skor) +
+        '<div><div class="page-kicker"><span class="number">Hasil</span><span>' + modeLabel + ' · ' + mapelLabel + '</span></div><h1>' + esc(resultTitle(skor)) + '</h1><p>Kamu menjawab benar ' + hasil.benar + ' dari ' + hasil.total + ' soal.</p></div></div>' +
+      '</div>' +
+      '<div class="dashboard-main">' +
+        '<div class="result-stats"><div class="result-stat"><span class="num">' + hasil.benar + '/' + hasil.total + '</span><span class="lbl">Benar</span></div></div>' +
+        '<div class="score-bar" role="progressbar" aria-label="Skor latihan" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + skor + '"><span style="width:' + skor + '%"></span></div>' +
+        perBabMarkup +
+        wrongMarkup +
+        errorMarkup +
+        '<div class="modal-actions">' +
+          followUpButton +
+          '<button type="button" class="btn btn-primary" data-action="latihan-ulangi">Ulangi mode ini</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="latihan-kembali-dashboard">Kembali ke Beranda</button>' +
+        '</div>' +
+      '</div>' +
+    '</main>';
+    focusMain();
+  }
+
+  function startLatihanFollowUp() {
+    if (!state.latihanHasil) return;
+    var mapel = state.latihanHasil.mapel;
+    api('latihanFollowUp', state.token, mapel)
+      .then(function (res) {
+        if (!res || !res.ok) {
+          state.latihanFollowUpError = res && res.message ? res.message : 'Gagal meminta latihan lanjutan.';
+          render();
+          return;
+        }
+        state.latihan = {
+          attemptId: res.attemptId,
+          mapel: res.mapel,
+          mode: 'followup',
+          bab: res.bab || [],
+          jumlah: res.totalSoal || 5,
+          subbab: res.subbab || '',
+          questions: res.questions || [],
+          stimuli: res.stimuli || [],
+          answers: {},
+          ragu: {},
+          index: 0,
+          kurang: !!res.kurang
+        };
+        state.latihanHasil = null;
+        state.latihanFollowUpError = '';
+        state.view = 'latihan';
+        render();
+      })
+      .catch(function (err) {
+        state.latihanFollowUpError = err && err.message ? err.message : 'Network error';
+        render();
+      });
+  }
+
+  function latihanUnansweredCount() {
+    if (!state.latihan || !state.latihan.questions) return 0;
+    var count = 0;
+    state.latihan.questions.forEach(function (q) {
+      var ans = state.latihan.answers[q.id];
+      if (ans == null) {
+        count++;
+        return;
+      }
+      if (Array.isArray(ans)) {
+        if (ans.length === 0 || ans.some(function (v) { return v == null; })) {
+          count++;
+        }
+      } else if (typeof ans === 'string' && ans.trim() === '') {
+        count++;
+      }
+    });
+    return count;
+  }
+
   function renderQuiz() {
     if (!state.attempt || !state.questions.length) {
       state.view = 'dashboard';
@@ -4862,9 +6898,11 @@
       '<div class="quiz-shell">' +
         '<div class="quiz-top">' +
           '<div class="quiz-top-row">' +
-            '<div class="quiz-label">' + modeTag(state.attemptMode) + ' <strong>' + esc(attempt.packageTitle) + '</strong> · soal ' + (index + 1) + ' dari ' + questions.length + '</div>' +
+            '<button type="button" class="quiz-back" data-action="quiz-exit" aria-label="Kembali">←</button>' +
+            '<div class="quiz-title">' + esc(attempt.packageTitle) + '</div>' +
             timerMarkup +
           '</div>' +
+          '<div class="quiz-progress-row"><span>Soal ' + (index + 1) + ' dari ' + questions.length + '</span><span>' + progress + '%</span></div>' +
           '<div class="progress-track" role="progressbar" aria-label="Soal terjawab" aria-valuemin="0" aria-valuemax="' + questions.length + '" aria-valuenow="' + answeredCount + '"><span style="width:' + progress + '%"></span></div>' +
         '</div>' +
         '<article class="quiz-card" aria-labelledby="question-text">' +
@@ -4895,9 +6933,83 @@
     focusMain();
   }
 
+  function renderTkaStart() {
+    const mapel = state.tkaMapel || 'mtk';
+    const mapelLabel = mapel === 'bi' ? 'Bahasa Indonesia' : 'Matematika';
+    const errorMarkup = state.tkaStartError
+      ? '<div class="alert alert-error" role="alert"><strong>Gagal memulai simulasi.</strong><span>' + esc(state.tkaStartError) + '</span><button type="button" class="btn btn-primary" data-action="tka-mulai-paket">Coba lagi</button></div>'
+      : '';
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell narrow">' +
+      topbarMarkup() +
+      '<div class="section-block">' +
+        '<div class="page-kicker"><span class="number">TKA</span><span>Simulasi TKA</span></div>' +
+        '<h1>Simulasi TKA — ' + mapelLabel + '</h1>' +
+        '<p>30 soal · 75 menit · Pembahasan terbuka setelah dikumpulkan.</p>' +
+        '<p class="start-warning">Jangan muat ulang halaman saat mengerjakan — paket yang ditinggalkan akan hangus dan harus minta paket baru.</p>' +
+        errorMarkup +
+        '<div class="modal-actions"><button type="button" class="btn btn-primary" data-action="tka-mulai-paket">Mulai simulasi</button><button type="button" class="btn btn-ghost" data-action="tka-kembali-dashboard">Kembali</button></div>' +
+      '</div>' +
+    '</main>';
+    focusMain();
+  }
+
   function remainingSeconds() {
     if (!state.timerEnd) return 0;
     return Math.max(0, Math.floor((state.timerEnd - Date.now()) / 1000));
+  }
+
+  function startTkaPackage(mapel, button) {
+    if (state.tkaStarting) return;
+    state.tkaStarting = true;
+    state.tkaStartError = '';
+    if (button) setButtonBusy(button, true, 'Memuat...');
+    var reqId = (state.tkaStartSeq || 0) + 1;
+    state.tkaStartSeq = reqId;
+    api('tkaGetPackage', state.token, mapel, 'A').then(function (data) {
+      if (reqId !== state.tkaStartSeq) return;
+      state.tka = {
+        attemptId: data.attemptId,
+        mapel: data.mapel,
+        jenis: data.jenis || 'tka',
+        durasiMenit: data.durasiMenit,
+        totalSoal: data.totalSoal,
+        stimuli: data.stimuli || [],
+        questions: data.questions || [],
+        answers: {},
+        ragu: {},
+        index: 0
+      };
+      state.timerEnd = Date.now() + data.durasiMenit * 60000;
+      state.view = 'tka';
+      render();
+      startTkaTimer();
+    }).catch(function (error) {
+      if (reqId !== state.tkaStartSeq) return;
+      const msg = error && error.message ? error.message : '';
+      if (msg.indexOf('TKA_BELUM_LENGKAP') !== -1) {
+        state.tkaStartError = msg;
+      } else if (!msg || /network|failed to fetch|gagal memuat/i.test(msg)) {
+        state.tkaStartError = 'Simulasi TKA butuh internet. Periksa internet, lalu coba lagi.';
+      } else {
+        state.tkaStartError = msg;
+      }
+      render();
+    }).finally(function () {
+      state.tkaStarting = false;
+      if (button) setButtonBusy(button, false);
+    });
+  }
+
+  function startTkaTimer() {
+    if (state.timerId) return;
+    state.timerId = window.setInterval(function () {
+      updateTimerDisplay();
+      if (remainingSeconds() <= 0) {
+        window.clearInterval(state.timerId);
+        state.timerId = null;
+        submitTka('timeout');
+      }
+    }, 1000);
   }
 
   function ensureTimer() {
@@ -4912,11 +7024,117 @@
     }, 1000);
   }
 
+  function renderTka() {
+    if (!state.tka) return;
+    const tka = state.tka;
+    const questions = tka.questions;
+    if (!questions.length) {
+      state.view = 'dashboard';
+      return renderDashboard();
+    }
+    const index = Math.min(Math.max(0, tka.index), questions.length - 1);
+    const question = questions[index];
+    const selected = tka.answers[question.id];
+    const answeredCount = questions.length - tkaUnansweredCount();
+    const progress = Math.round((answeredCount / questions.length) * 100);
+    const isFirst = index === 0;
+    const isLast = index === questions.length - 1;
+    const mapelLabelMap = { mtk: 'Matematika', bi: 'Bahasa Indonesia', ipa: 'IPA', ips: 'IPS', bing: 'Bahasa Inggris', pai: 'PAI' };
+    const mapelLabel = mapelLabelMap[tka.mapel] || '';
+    const optionMarkup = renderTkaQuestionInput(question, index, selected);
+    const stimulus = question.stimulus_id ? tka.stimuli.find(function (s) { return s.id === question.stimulus_id; }) : null;
+    const stimulusMarkup = stimulus ? '<div class="tka-stimulus"><h2>' + (tka.mapel === 'bi' ? 'Bacaan' : 'Data') + '</h2><p>' + textBlock(stimulus.isi) + '</p></div>' : '';
+    const ragu = !!tka.ragu[question.id];
+    const mapButtons = questions.map(function (q, i) {
+      const answered = hasTkaAnswer(q.id);
+      return '<button type="button" class="map-button' + (answered ? ' is-answered' : '') + (i === index ? ' is-current' : '') + (tka.ragu[q.id] ? ' is-ragu' : '') + '" data-action="tka-pindah" data-index="' + i + '">' + (i + 1) + '</button>';
+    }).join('');
+
+    const submitError = state.tkaSubmitError ? '<div class="alert alert-error" role="alert"><strong>Gagal mengumpulkan.</strong><span>' + esc(state.tkaSubmitError) + '</span><button type="button" class="btn btn-primary" data-action="tka-kumpul">Coba lagi</button></div>' : '';
+
+    const questionMeta = '<span class="question-number">Soal ' + (index + 1) + '</span><span>' + esc(question.indikator_tka || '') + (question.level ? ' · ' + esc(question.level) : '') + '</span>';
+    const tipeLabel = question.tipe_soal === 'mcma' ? 'Pilih semua yang benar.' : question.tipe_soal === 'kategori' ? 'Tentukan pernyataan berikut.' : 'Pilih satu jawaban.';
+
+    app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
+      '<div class="quiz-shell">' +
+        '<div class="quiz-top">' +
+          '<div class="quiz-top-row">' +
+            '<button type="button" class="quiz-back" data-action="tka-kembali-dashboard" aria-label="Kembali">←</button>' +
+            '<div class="quiz-title">Simulasi TKA ' + esc(mapelLabel) + '</div>' +
+            '<div class="timer" id="timer" role="timer" aria-live="off"><span class="timer-note">Sisa</span><span id="timer-value">' + formatClock(remainingSeconds()) + '</span></div>' +
+          '</div>' +
+          '<div class="quiz-progress-row"><span>Soal ' + (index + 1) + ' dari ' + questions.length + '</span><span>' + progress + '%</span></div>' +
+          '<div class="progress-track" role="progressbar" aria-label="Soal terjawab" aria-valuemin="0" aria-valuemax="' + questions.length + '" aria-valuenow="' + answeredCount + '"><span style="width:' + progress + '%"></span></div>' +
+        '</div>' +
+        '<article class="quiz-card" aria-labelledby="question-text">' +
+          '<div class="question-meta">' + questionMeta + '</div>' +
+          '<h1 class="question-text" id="question-text">' + esc(question.pertanyaan) + '</h1>' +
+          stimulusMarkup +
+          '<p class="tipe-note">' + tipeLabel + '</p>' +
+          optionMarkup +
+          '<div class="quiz-save-status"><span id="save-status" aria-live="polite">' + (hasTkaAnswer(question.id) ? 'Jawaban tersimpan di perangkat ini.' : 'Belum dijawab.') + '</span><span>' + answeredCount + ' dari ' + questions.length + ' terjawab</span></div>' +
+          submitError +
+        '</article>' +
+        '<div class="quiz-footer">' +
+          '<div class="quiz-footer-group"><button type="button" class="btn btn-ghost btn-small" data-action="tka-kembali-dashboard">Keluar</button><button type="button" class="btn btn-secondary btn-small" data-action="tka-buka-peta">Daftar soal</button></div>' +
+          '<div class="quiz-footer-group"><button type="button" class="btn btn-secondary" data-action="tka-sebelum"' + (isFirst ? ' disabled' : '') + '>Sebelumnya</button><button type="button" class="btn btn-secondary" data-action="tka-ragu">Ragu-ragu</button>' +
+            (isLast ? '<button type="button" class="btn btn-primary" data-action="tka-kumpul">Kumpulkan jawaban</button>' : '<button type="button" class="btn btn-primary" data-action="tka-berikut">Berikutnya</button>') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<dialog class="modal" id="question-dialog" aria-labelledby="map-title"><div class="modal-inner"><h2 id="map-title">Daftar soal</h2><p>Soal yang sudah dijawab ditandai. Pilih nomor untuk berpindah.</p><div class="question-map">' + mapButtons + '</div><div class="map-legend"><span><i class="answered"></i>Sudah dijawab</span><span><i></i>Belum dijawab</span><span><i class="ragu"></i>Ragu-ragu</span></div><div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="tka-tutup-peta">Tutup</button><button type="button" class="btn btn-primary" data-action="tka-kumpul">Kumpulkan</button></div></div></dialog>' +
+    '</main>';
+
+    startTkaTimer();
+    updateTimerDisplay();
+    focusMain();
+  }
+
+  function renderTkaQuestionInput(question, index, selected) {
+    if (question.tipe_soal === 'mcma') {
+      const options = question.opsi.map(function (option, optionIndex) {
+        const isSelected = Array.isArray(selected) && selected.indexOf(optionIndex) !== -1;
+        return '<label class="answer-option' + (isSelected ? ' is-selected' : '') + '">' +
+          '<input type="checkbox" name="tka-mcma-' + esc(question.id) + '" data-tka-answer="' + esc(question.id) + '" data-opsi="' + optionIndex + '"' + (isSelected ? ' checked' : '') + '>' +
+          '<span class="option-letter">' + String.fromCharCode(65 + optionIndex) + '</span>' +
+          '<span class="option-text">' + esc(option) + '</span>' +
+        '</label>';
+      }).join('');
+      return '<fieldset class="answer-list"><legend class="sr-only">Pilih jawaban yang benar</legend>' + options + '</fieldset>';
+    } else if (question.tipe_soal === 'kategori') {
+      const mode = tkaKategoriMode(question);
+      const rows = question.opsi.map(function (option, pos) {
+        const clean = option.replace(/^(Benar|Salah|Sesuai|Tidak Sesuai|Tentukan\s+[^:]*):\s*/i, '').trim();
+        const answer = Array.isArray(selected) ? selected[pos] : null;
+        const btnValue = mode === 'Sesuai' ? ['Sesuai', 'Tidak Sesuai'] : ['Benar', 'Salah'];
+        return '<div class="tka-kategori-row">' +
+          '<span class="tka-kategori-statement">' + esc(clean) + '</span>' +
+          '<div class="tka-kategori-actions">' +
+            '<button type="button" class="btn btn-small' + (answer === btnValue[0] ? ' is-selected' : '') + '" aria-pressed="' + (answer === btnValue[0] ? 'true' : 'false') + '" data-action="tka-jawab-kategori" data-index="' + index + '" data-pos="' + pos + '" data-nilai="' + btnValue[0] + '">' + btnValue[0] + '</button>' +
+            '<button type="button" class="btn btn-small' + (answer === btnValue[1] ? ' is-selected' : '') + '" aria-pressed="' + (answer === btnValue[1] ? 'true' : 'false') + '" data-action="tka-jawab-kategori" data-index="' + index + '" data-pos="' + pos + '" data-nilai="' + btnValue[1] + '">' + btnValue[1] + '</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+      return '<div class="tka-kategori-list">' + rows + '</div>';
+    } else {
+      // PG
+      const options = question.opsi.map(function (option, optionIndex) {
+        const isSelected = selected === optionIndex;
+        return '<label class="answer-option' + (isSelected ? ' is-selected' : '') + '">' +
+          '<input type="radio" name="tka-pg-' + esc(question.id) + '" value="' + optionIndex + '" data-tka-answer="' + esc(question.id) + '" data-opsi="' + optionIndex + '"' + (isSelected ? ' checked' : '') + '>' +
+          '<span class="option-letter">' + String.fromCharCode(65 + optionIndex) + '</span>' +
+          '<span class="option-text">' + esc(option) + '</span>' +
+        '</label>';
+      }).join('');
+      return '<fieldset class="answer-list"><legend class="sr-only">Pilih satu jawaban</legend>' + options + '</fieldset>';
+    }
+  }
+
   function updateTimerDisplay() {
     const timer = document.getElementById('timer');
     const value = document.getElementById('timer-value');
     if (!timer || !value) return;
-    const left = remainingSeconds();
+    const left = state.view === 'tka' ? Math.max(0, Math.floor((state.timerEnd - Date.now()) / 1000)) : remainingSeconds();
     value.textContent = formatClock(left);
     timer.classList.toggle('is-urgent', left <= 300);
     timer.setAttribute('aria-label', 'Sisa waktu ' + formatClock(left) + (left <= 300 ? ', waktu hampir habis' : ''));
@@ -4950,7 +7168,7 @@
   }
 
   function boot() {
-    applyTheme(state.theme);
+    applyTheme(state.themePref);
     if (!state.token) {
       state.view = 'login';
       render();
@@ -4974,6 +7192,19 @@
     state.token = null;
     state.dashboard = null;
     state.attempt = null;
+    state.tka = null;
+    state.tkaHasil = null;
+    state.tkaMapel = null;
+    state.latihan = null;
+    state.latihanHasil = null;
+    state.latihanMode = null;
+    state.latihanMapel = null;
+    state.latihanTopik = null;
+    state.tkaGabunganMtk = null;
+    state.latihanBabDipilih = [];
+    state.latihanSubbabDipilih = '';
+    state.latihanJumlahDipilih = 10;
+    state.latihanTopikError = '';
     state.questions = [];
     state.answers = {};
     state.result = null;
@@ -5264,6 +7495,75 @@
     });
   }
 
+  function submitTka(reason) {
+    if (state.submitting || !state.tka) return;
+    const unanswered = tkaUnansweredCount();
+    const confirmPromise = reason === 'timeout' ? Promise.resolve(true) : confirmDialog({
+      title: 'Kumpulkan simulasi ini?',
+      message: unanswered > 0
+        ? 'Masih ada ' + unanswered + ' soal yang belum dijawab. Jawaban kosong akan dihitung salah.'
+        : 'Semua soal sudah dijawab. Kunci jawaban dan pembahasan akan terbuka setelah dikumpulkan.',
+      confirmLabel: 'Ya, kumpulkan',
+      cancelLabel: 'Periksa lagi',
+      danger: unanswered > 0
+    });
+
+    confirmPromise.then(function (confirmed) {
+      if (!confirmed) return;
+      state.submitting = true;
+      const submitButton = $('[data-action="tka-kumpul"]');
+      if (submitButton) setButtonBusy(submitButton, true, 'Mengumpulkan...');
+      return api('tkaSubmit', state.token, state.tka.attemptId, state.tka.answers).then(function (result) {
+        if (state.timerId) {
+          window.clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        // Hasil server tidak membawa teks pertanyaan (hanya id/kunciTampil/
+        // pembahasan) — lengkapi dari paket yang masih di state sebelum
+        // state.tka dihapus, supaya layar hasil bisa menampilkan soal yang salah.
+        const tkaQuestions = state.tka.questions || [];
+        const enrichedHasil = (result.hasil || []).map(function (item) {
+          const q = tkaQuestions.filter(function (qq) { return qq.id === item.id; })[0];
+          if (!q) return item;
+          item.pertanyaan = q.pertanyaan;
+          if (q.tipe_soal === 'pg') {
+            const idx = ['A', 'B', 'C', 'D'].indexOf(item.kunciTampil);
+            item.jawabanBenar = idx >= 0 ? q.opsi[idx] : item.kunciTampil;
+          } else if (q.tipe_soal === 'mcma') {
+            const huruf = String(item.kunciTampil || '').split(',');
+            item.jawabanBenar = huruf.map(function (h) {
+              const i = ['A', 'B', 'C', 'D'].indexOf(h.trim());
+              return i >= 0 ? q.opsi[i] : h.trim();
+            }).join('; ');
+          } else {
+            item.jawabanBenar = item.kunciTampil;
+          }
+          return item;
+        });
+        state.tkaHasil = {
+          skor: result.skor,
+          benar: result.benar,
+          total: result.total,
+          terlambat: result.terlambat,
+          skorPerIndikator: result.skorPerIndikator,
+          hasil: enrichedHasil,
+          mapel: state.tka.mapel,
+          jenis: state.tka.jenis,
+          attemptId: state.tka.attemptId
+        };
+        state.tka = null;
+        state.tkaSubmitError = '';
+        state.view = 'tka-hasil';
+        render();
+      }).catch(function (error) {
+        state.tkaSubmitError = error.message;
+        render();
+      }).finally(function () {
+        state.submitting = false;
+      });
+    });
+  }
+
   function openResult(attemptId) {
     api('getResult', state.token, attemptId).then(function (data) {
       state.result = data;
@@ -5272,12 +7572,88 @@
     }).catch(function (error) { showToast(error.message, 'error'); });
   }
 
+  function startTkaFollowUp(button) {
+    if (state.tkaFollowUpStarting || !state.tkaHasil) return;
+    state.tkaFollowUpStarting = true;
+    if (button) setButtonBusy(button, true, 'Memuat...');
+    var followUpReqId = (state.tkaFollowUpSeq || 0) + 1;
+    state.tkaFollowUpSeq = followUpReqId;
+    api('tkaFollowUp', state.token, state.tkaHasil.mapel).then(function (data) {
+      if (followUpReqId !== state.tkaFollowUpSeq) return;
+      state.tka = {
+        attemptId: data.attemptId,
+        mapel: data.mapel,
+        jenis: data.jenis || 'followup',
+        durasiMenit: data.durasiMenit || 15,
+        totalSoal: data.totalSoal,
+        stimuli: data.stimuli || [],
+        questions: data.questions || [],
+        answers: {},
+        ragu: {},
+        index: 0
+      };
+      state.tkaHasil = null;
+      state.tkaFollowUpError = '';
+      state.timerEnd = Date.now() + (data.durasiMenit || 15) * 60000;
+      state.view = 'tka';
+      render();
+      startTkaTimer();
+    }).catch(function (error) {
+      if (followUpReqId !== state.tkaFollowUpSeq) return;
+      state.tkaFollowUpError = error.message;
+      render();
+    }).finally(function () {
+      state.tkaFollowUpStarting = false;
+      if (button) setButtonBusy(button, false);
+    });
+  }
+
   function openStudent(studentId) {
     api('getStudentDetail', state.token, studentId).then(function (data) {
       state.detail = data;
       state.view = 'detail';
       render();
     }).catch(function (error) { showToast(error.message, 'error'); });
+  }
+
+  function tkaKategoriMode(q) {
+    // Urutan penting: 'benar/salah' dicek dulu. Kata 'sesuai' muncul juga di
+    // dalam 'bersesuaian'/'kesesuaian' (mis. soal sudut sebangun) yang kuncinya
+    // Benar/Salah — dan 'Sesuai' kapital di pertanyaan sering tertulis
+    // 'sesuai' kecil. Terverifikasi 17/17 soal kategori bank staging.
+    const text = (q.pertanyaan || '').toLowerCase();
+    if (text.indexOf('benar') !== -1 || text.indexOf('salah') !== -1) return 'Benar';
+    if (text.indexOf('sesuai') !== -1) return 'Sesuai';
+    return 'Benar';
+  }
+
+  function hasTkaAnswer(questionId) {
+    const answer = state.tka ? state.tka.answers[questionId] : null;
+    if (answer == null) return false;
+    if (Array.isArray(answer)) {
+      if (answer.length === 0) return false;
+      if (answer.some(function (v) { return v == null; })) return false;
+    }
+    return true;
+  }
+
+  function tkaUnansweredCount() {
+    if (!state.tka) return 0;
+    let count = 0;
+    state.tka.questions.forEach(function (q) {
+      if (!hasTkaAnswer(q.id)) count++;
+    });
+    return count;
+  }
+
+  function indikatorLabel(kode) {
+    const peta = {
+      'MTK-BIL': 'Bilangan',
+      'MTK-ALJ': 'Aljabar',
+      'MTK-GEO': 'Geometri & Pengukuran',
+      'MTK-DAT': 'Data & Peluang'
+    };
+    return peta[kode] || kode;
   }
 
   function toggleReview(attemptId, unlocked, button) {
@@ -5490,7 +7866,7 @@
     const lines = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//Ruang Hitung//Latihan Matematika//ID',
+      'PRODID:-//Ruang Belajar//Belajar · Latihan · TKA//ID',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
       'BEGIN:VEVENT',
@@ -5499,7 +7875,7 @@
       'DTSTART:' + localDate(start),
       'DTEND:' + localDate(end),
       'RRULE:FREQ=DAILY',
-      'SUMMARY:Latihan Matematika - Ruang Hitung',
+      'SUMMARY:Belajar · Latihan · TKA - Ruang Belajar',
       'DESCRIPTION:Waktunya latihan soal matematika. Buka ' + SHARE_URL,
       'URL:' + SHARE_URL,
       'BEGIN:VALARM',
@@ -5554,14 +7930,14 @@
     showToast('Waktunya latihan matematika 19.45. Mulai dari satu topik yang ingin diperkuat.', 'success');
     if ('Notification' in window && Notification.permission === 'granted') {
       try {
-        new Notification('Ruang Hitung', { body: 'Waktunya latihan matematika 19.45.' });
+        new Notification('Ruang Belajar', { body: 'Waktunya belajar 19.45.' });
       } catch (error) { /* fallback toast sudah tampil */ }
     }
   }
 
   function downloadQuestionTemplate() {
     const lines = [
-      '# Format impor soal Ruang Hitung',
+      '# Format impor soal Ruang Belajar',
       '# topicId: bilangan, aljabar, fungsi, geometri, statistika, perbandingan',
       '# answer: A, B, C, atau D',
       '# difficulty: Mudah, Sedang, Tantangan',
@@ -5789,9 +8165,90 @@
     const action = target.getAttribute('data-action');
 
     if (action === 'toggle-theme') {
+      // Saklar topbar: beralih ke kebalikan tema hasil resolusi sebagai preferensi eksplisit.
       applyTheme(state.theme === 'dark' ? 'light' : 'dark');
       target.textContent = 'Mode ' + (state.theme === 'dark' ? 'terang' : 'gelap');
       target.setAttribute('aria-pressed', state.theme === 'dark' ? 'true' : 'false');
+      target.setAttribute('title', 'Tampilan: ' + (state.theme === 'dark' ? 'Gelap' : 'Terang'));
+      return;
+    }
+
+    if (action === 'theme-pref') {
+      var pref = target.getAttribute('data-pref');
+      if (pref === 'system' || pref === 'light' || pref === 'dark') {
+        applyTheme(pref);
+        render();
+      }
+      return;
+    }
+
+    if (action === 'font-size') {
+      var size = target.getAttribute('data-size');
+      if (size === 'small' || size === 'normal' || size === 'large') {
+        local.set(FONT_SCALE_KEY, size);
+        applyFontScale();
+        render();
+      }
+      return;
+    }
+
+    if (action === 'latihan-filter') {
+      var filter = target.getAttribute('data-filter');
+      if (filter === 'semua' || filter === 'tka' || filter === 'asas' || filter === 'belum') {
+        state.latihanFilter = filter;
+        render();
+      }
+      return;
+    }
+
+    if (action === 'open-pengingat') {
+      // Baris Profil 'Pengingat belajar' -> buka dialog pengingat yang sudah ada.
+      if (state.role !== 'student' || !state.dashboard) {
+        showToast('Pengingat belajar tersedia untuk akun anak.', 'info');
+        return;
+      }
+      state.reminderPromptShown = false;
+      local.remove('rh_reminder_prompt_' + state.dashboard.studentId);
+      maybeShowReminderPrompt();
+      return;
+    }
+
+    if (action === 'open-tentang') {
+      state.tentangFrom = state.view;
+      state.view = 'tentang';
+      render();
+      return;
+    }
+
+    if (action === 'back-tentang') {
+      state.view = state.tentangFrom || 'dashboard';
+      if (state.view === 'login' || state.view === 'tentang') state.view = state.token ? 'dashboard' : 'login';
+      render();
+      return;
+    }
+
+    if (action === 'tab-beranda') {
+      state.view = 'dashboard';
+      render();
+      return;
+    }
+    if (action === 'tab-latihan') {
+      state.view = 'latihan-mode';
+      render();
+      return;
+    }
+    if (action === 'tab-hasil') {
+      state.view = 'hasil';
+      render();
+      return;
+    }
+    if (action === 'tab-profil') {
+      state.view = 'profil';
+      render();
+      return;
+    }
+    if (action === 'open-profil-akun') {
+      showToast('Akun & data saya belum tersedia di versi ini.');
       return;
     }
 
@@ -5801,7 +8258,6 @@
       renderDashboard();
       return;
     }
-
     if (action === 'toggle-secret') {
       const input = document.getElementById(target.getAttribute('data-target'));
       if (!input) return;
@@ -5837,11 +8293,360 @@
     }
 
     if (action === 'start-package') {
+      if (state.tka) {
+        if (state.timerId) {
+          window.clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        state.tka = null;
+        state.tkaHasil = null;
+      }
       startPackage(target.getAttribute('data-package'));
       return;
     }
     if (action === 'resume-attempt') { resumeAttempt(); return; }
     if (action === 'open-result') { openResult(target.getAttribute('data-attempt')); return; }
+    if (action === 'tka-mulai') {
+      state.tkaMapel = target.getAttribute('data-mapel');
+      if (state.tkaMapel === 'mtk') {
+        state.tkaGabunganMtk = null;
+      }
+      state.view = 'tka-mulai';
+      render();
+      return;
+    }
+    if (action === 'tka-lanjutkan') {
+      if (state.tka) {
+        state.view = 'tka';
+        render();
+      }
+      return;
+    }
+    if (action === 'tka-mulai-paket') {
+      if (!state.tkaMapel) return;
+      startTkaPackage(state.tkaMapel, target);
+      return;
+    }
+    if (action === 'tka-kembali-dashboard') {
+      if (state.timerId) {
+        window.clearInterval(state.timerId);
+        state.timerId = null;
+      }
+      state.view = 'dashboard';
+      render();
+      return;
+    }
+    if (action === 'tka-pindah') {
+      if (!state.tka) return;
+      const tkaIndex = Number(target.getAttribute('data-index'));
+      if (!Number.isNaN(tkaIndex) && tkaIndex >= 0 && tkaIndex < state.tka.questions.length) {
+        state.tka.index = tkaIndex;
+        render();
+      }
+      return;
+    }
+    if (action === 'tka-sebelum') {
+      if (!state.tka) return;
+      if (state.tka.index > 0) {
+        state.tka.index -= 1;
+        render();
+      }
+      return;
+    }
+    if (action === 'tka-berikut') {
+      if (!state.tka) return;
+      if (state.tka.index < state.tka.questions.length - 1) {
+        state.tka.index += 1;
+        render();
+      }
+      return;
+    }
+    if (action === 'tka-ragu') {
+      if (!state.tka) return;
+      const q = state.tka.questions[state.tka.index];
+      if (!q) return;
+      const questionId = q.id;
+      if (state.tka.ragu[questionId]) {
+        delete state.tka.ragu[questionId];
+      } else {
+        state.tka.ragu[questionId] = true;
+      }
+      render();
+      return;
+    }
+    if (action === 'tka-buka-peta') {
+      if (!state.tka) return;
+      const dialog = document.getElementById('question-dialog');
+      if (dialog && dialog.showModal) dialog.showModal();
+      return;
+    }
+    if (action === 'tka-tutup-peta') {
+      const dialog = document.getElementById('question-dialog');
+      if (dialog && dialog.open && dialog.close) dialog.close();
+      return;
+    }
+    // Jawaban PG/MCMA TIDAK lewat click di sini — klik pada <label> juga
+    // memicu klik sintetis pada <input> di dalamnya, sehingga toggle MCMA
+    // akan jalan 2x dan batal sendiri. Jalurnya: delegated 'change' pada
+    // input[data-tka-answer] -> selectTkaAnswer() (pola kuis yang ada).
+    if (action === 'tka-jawab-kategori') {
+      if (!state.tka) return;
+      const idx = Number(target.getAttribute('data-index'));
+      const question = state.tka.questions[idx];
+      if (!question) return;
+      const pos = Number(target.getAttribute('data-pos'));
+      const nilai = target.getAttribute('data-nilai');
+      if (Number.isNaN(pos) || pos < 0 || pos > 2) return;
+      const answer = state.tka.answers[question.id];
+      const arr = Array.isArray(answer) ? answer.slice() : [null, null, null];
+      if (arr.length < 3) {
+        while (arr.length < 3) arr.push(null);
+      }
+      arr[pos] = nilai;
+      state.tka.answers[question.id] = arr;
+      render();
+      return;
+    }
+    if (action === 'tka-kumpul') {
+      submitTka('manual');
+      return;
+    }
+    if (action === 'tka-followup') {
+      startTkaFollowUp(target);
+      return;
+    }
+    if (action === 'tka-ulangi') {
+      state.tkaGabunganMtk = null;
+      state.tkaMapel = state.tkaHasil ? state.tkaHasil.mapel : 'mtk';
+      state.view = 'tka-mulai';
+      render();
+      return;
+    }
+
+    // --- Latihan v2 handlers ---
+    if (action === 'latihan-buka') {
+      state.latihanMapel = null;
+      state.latihanBabInitialized = false;
+      state.view = 'latihan-mode';
+      render();
+      return;
+    }
+    if (action === 'latihan-lanjutkan') {
+      if (state.latihan) {
+        state.view = 'latihan';
+        render();
+      }
+      return;
+    }
+    if (action === 'tka-lanjut-bi') {
+      if (state.tkaHasil) {
+        state.tkaGabunganMtk = {
+          skor: state.tkaHasil.skor,
+          benar: state.tkaHasil.benar,
+          total: state.tkaHasil.total
+        };
+        state.tkaMapel = 'bi';
+        state.view = 'tka-mulai';
+        render();
+      }
+      return;
+    }
+    if (action === 'tka-selesai-gabungan') {
+      state.tkaGabunganMtk = null;
+      state.view = 'dashboard';
+      render();
+      return;
+    }
+    if (action === 'latihan-mode') {
+      var mode = target.getAttribute('data-mode');
+      if (!mode) return;
+      if (mode === 'tka-mtk' || mode === 'tka-bi') {
+        state.tkaMapel = mode === 'tka-mtk' ? 'mtk' : 'bi';
+        state.view = 'tka-mulai';
+        render();
+        return;
+      }
+      state.latihanMode = mode;
+      state.latihanMapel = null;
+      state.latihanBabInitialized = false;
+      state.view = 'latihan-topik';
+      render();
+      return;
+    }
+    if (action === 'latihan-pilih-mapel') {
+      state.latihanMapel = target.getAttribute('data-mapel');
+      state.latihanBabDipilih = [];
+      state.latihanSubbabDipilih = '';
+      state.latihanBabInitialized = false;
+      state.view = 'latihan-topik';
+      if (!state.latihanMode) state.latihanMode = 'latihan';
+      render();
+      return;
+    }
+    if (action === 'latihan-ganti-mapel') {
+      state.latihanMapel = null;
+      state.latihanBabInitialized = false;
+      state.view = 'latihan-topik';
+      render();
+      return;
+    }
+    if (action === 'latihan-toggle-bab') {
+      if (!state.latihanTopik || !state.latihanMapel) return;
+      var bab = target.getAttribute('data-bab');
+      if (!bab) return;
+      var idx = state.latihanBabDipilih.indexOf(bab);
+      if (idx >= 0) {
+        state.latihanBabDipilih.splice(idx, 1);
+      } else {
+        state.latihanBabDipilih.push(bab);
+      }
+      render();
+      return;
+    }
+    if (action === 'latihan-toggle-subbab') {
+      state.latihanSubbabDipilih = target.getAttribute('data-subbab') || '';
+      render();
+      return;
+    }
+    if (action === 'latihan-jumlah') {
+      var jumlah = Number(target.getAttribute('data-jumlah'));
+      if (!isNaN(jumlah)) {
+        state.latihanJumlahDipilih = jumlah;
+        render();
+      }
+      return;
+    }
+    if (action === 'latihan-mulai-paket') {
+      startLatihanPaket();
+      return;
+    }
+    if (action === 'latihan-kembali-dashboard') {
+      if (state.view === 'latihan') {
+        confirmDialog({
+          title: 'Tinggalkan sesi ini?',
+          message: 'Paket yang ditinggalkan akan hangus dan harus minta paket baru.',
+          confirmLabel: 'Ya, tinggalkan',
+          cancelLabel: 'Periksa lagi',
+          danger: true
+        }).then(function (confirmed) {
+          if (!confirmed) return;
+          state.view = 'dashboard';
+          render();
+        });
+      } else {
+        state.view = 'dashboard';
+        render();
+      }
+      return;
+    }
+    if (action === 'latihan-pindah') {
+      if (!state.latihan) return;
+      var qIndex = Number(target.getAttribute('data-index'));
+      if (!isNaN(qIndex) && qIndex >= 0 && qIndex < state.latihan.questions.length) {
+        state.latihan.index = qIndex;
+        render();
+      }
+      return;
+    }
+    if (action === 'latihan-sebelum') {
+      if (!state.latihan) return;
+      if (state.latihan.index > 0) {
+        state.latihan.index--;
+        render();
+      }
+      return;
+    }
+    if (action === 'latihan-berikut') {
+      if (!state.latihan) return;
+      if (state.latihan.index < state.latihan.questions.length - 1) {
+        state.latihan.index++;
+        render();
+      }
+      return;
+    }
+    if (action === 'latihan-ragu') {
+      if (!state.latihan) return;
+      var q = state.latihan.questions[state.latihan.index];
+      if (q) {
+        if (state.latihan.ragu[q.id]) {
+          delete state.latihan.ragu[q.id];
+        } else {
+          state.latihan.ragu[q.id] = true;
+        }
+        render();
+      }
+      return;
+    }
+    if (action === 'latihan-buka-peta') {
+      var dialog = document.getElementById('question-dialog');
+      if (dialog && dialog.showModal) dialog.showModal();
+      return;
+    }
+    if (action === 'latihan-tutup-peta') {
+      var dialog = document.getElementById('question-dialog');
+      if (dialog && dialog.close) dialog.close();
+      return;
+    }
+    if (action === 'latihan-jawab-pg') {
+      if (!state.latihan) return;
+      var qIndex = Number(target.getAttribute('data-index'));
+      var opsiIndex = Number(target.getAttribute('data-opsi'));
+      if (!isNaN(qIndex) && !isNaN(opsiIndex) && state.latihan.questions[qIndex]) {
+        var q = state.latihan.questions[qIndex];
+        state.latihan.answers[q.id] = opsiIndex;
+        render();
+      }
+      return;
+    }
+    if (action === 'latihan-jawab-mcma') {
+      if (!state.latihan) return;
+      var qIndex = Number(target.getAttribute('data-index'));
+      var opsiIndex = Number(target.getAttribute('data-opsi'));
+      if (!isNaN(qIndex) && !isNaN(opsiIndex) && state.latihan.questions[qIndex]) {
+        var q = state.latihan.questions[qIndex];
+        var ans = state.latihan.answers[q.id];
+        if (!Array.isArray(ans)) ans = [];
+        var pos = ans.indexOf(opsiIndex);
+        if (pos >= 0) {
+          ans.splice(pos, 1);
+        } else {
+          ans.push(opsiIndex);
+        }
+        state.latihan.answers[q.id] = ans;
+        render();
+      }
+      return;
+    }
+    if (action === 'latihan-jawab-kategori') {
+      if (!state.latihan) return;
+      var qIndex = Number(target.getAttribute('data-index'));
+      var pos = Number(target.getAttribute('data-pos'));
+      var nilai = target.getAttribute('data-nilai');
+      if (!isNaN(qIndex) && !isNaN(pos) && state.latihan.questions[qIndex]) {
+        var q = state.latihan.questions[qIndex];
+        if (!Array.isArray(state.latihan.answers[q.id])) {
+          state.latihan.answers[q.id] = [null, null, null];
+        }
+        state.latihan.answers[q.id][pos] = nilai;
+        render();
+      }
+      return;
+    }
+    if (action === 'latihan-kumpul') {
+      submitLatihan('manual');
+      return;
+    }
+    if (action === 'latihan-followup') {
+      startLatihanFollowUp();
+      return;
+    }
+    if (action === 'latihan-ulangi') {
+      state.latihanMode = state.latihanHasil ? state.latihanHasil.mode : 'latihan';
+      state.latihanBabInitialized = false;
+      state.view = 'latihan-topik';
+      render();
+      return;
+    }
     if (action === 'open-student') { openStudent(target.getAttribute('data-student')); return; }
 
     if (action === 'open-teacher-students') { openTeacherView('teacher-students'); return; }
@@ -5903,7 +8708,7 @@
     }
     if (action === 'share-app') {
       if (navigator.share) {
-        navigator.share({ title: 'Ruang Hitung', text: 'Latihan soal matematika kelas 9', url: SHARE_URL }).catch(function () { copyText(SHARE_URL); showToast('Link aplikasi disalin.', 'success'); });
+        navigator.share({ title: 'Ruang Belajar', text: 'Belajar · Latihan · TKA kelas 9', url: SHARE_URL }).catch(function () { copyText(SHARE_URL); showToast('Link aplikasi disalin.', 'success'); });
       } else {
         copyText(SHARE_URL);
         showToast('Link aplikasi disalin.', 'success');
@@ -5939,7 +8744,30 @@
     });
   });
 
+  function selectTkaAnswer(questionId, input) {
+    if (!state.tka) return;
+    const opsi = Number(input.getAttribute('data-opsi'));
+    if (Number.isNaN(opsi)) return;
+    if (input.type === 'checkbox') {
+      const answer = state.tka.answers[questionId];
+      const arr = Array.isArray(answer) ? answer.slice() : [];
+      const pos = arr.indexOf(opsi);
+      if (input.checked && pos === -1) arr.push(opsi);
+      if (!input.checked && pos !== -1) arr.splice(pos, 1);
+      if (arr.length === 0) delete state.tka.answers[questionId];
+      else state.tka.answers[questionId] = arr;
+    } else {
+      state.tka.answers[questionId] = opsi;
+    }
+    render();
+  }
+
   document.addEventListener('change', function (event) {
+    const tkaAnswer = event.target.closest('input[data-tka-answer]');
+    if (tkaAnswer) {
+      selectTkaAnswer(tkaAnswer.getAttribute('data-tka-answer'), tkaAnswer);
+      return;
+    }
     const answer = event.target.closest('input[data-answer]');
     if (answer) {
       selectAnswer(answer.getAttribute('data-answer'), answer.value);
@@ -5976,6 +8804,28 @@
     }
     if (event.target.id === 'question-filter') {
       applyQuestionFilter(event.target.value);
+    }
+    var isianInput = event.target.closest ? event.target.closest('[data-action="latihan-jawab-isian"]') : null;
+    if (isianInput && state.latihan) {
+      var qIndex = Number(isianInput.getAttribute('data-index'));
+      var q = state.latihan.questions[qIndex];
+      if (q) state.latihan.answers[q.id] = event.target.value;
+      var unanswered = latihanUnansweredCount();
+      var totalQ = state.latihan.questions.length;
+      var answeredCount = totalQ - unanswered;
+      var progressTrack = document.querySelector('.progress-track');
+      if (progressTrack) {
+        var progressBar = progressTrack.querySelector('span');
+        if (progressBar) progressBar.style.width = (answeredCount / totalQ) * 100 + '%';
+        progressTrack.setAttribute('aria-valuenow', String(answeredCount));
+      }
+      var saveStatus = document.querySelector('.quiz-save-status');
+      if (saveStatus) {
+        var statusSpan = document.getElementById('save-status');
+        if (statusSpan) statusSpan.textContent = answeredCount > 0 ? 'Jawaban tersimpan di perangkat ini.' : 'Belum dijawab.';
+        var counterSpan = saveStatus.querySelector('span:not(#save-status)');
+        if (counterSpan) counterSpan.textContent = answeredCount + ' dari ' + totalQ + ' terjawab';
+      }
     }
   });
 
