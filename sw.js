@@ -1,7 +1,7 @@
 /* Ruang Hitung - service worker (v1).
    Shell aplikasi di-cache supaya bisa dibuka dan di-install;
    login, soal, dan pengiriman jawaban tetap butuh internet (API Apps Script). */
-const CACHE = 'ruang-hitung-v1';
+const CACHE = 'ruang-hitung-v2';
 const SHELL = [
   './',
   './index.html',
