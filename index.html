@@ -107,6 +107,7 @@
       --pink: #F472B6;
       --success: #4ADE80;
       --success-bg: #17352C;
+      --sun-soft: #3A2E12;
       --danger: #F87171;
       --danger-bg: #450A0A;
       --danger-ink: #450A0A;
@@ -2367,6 +2368,12 @@
       border-color: var(--success);
     }
 
+    .toast.is-warning {
+      background: var(--sun-soft);
+      color: var(--ink);
+      border-color: var(--sun);
+    }
+
     .footer-note {
       margin-top: 40px;
       padding-top: 16px;
@@ -4245,8 +4252,9 @@
     livePollId: null,
     liveClockId: null,
     liveHash: '',
-    loginRole: 'student',
     loginMessage: '',
+    linkedStudents: null,
+    linkedStudentsLoading: false,
     bootError: '',
     themePref: (function () {
       var pref = local.get(THEME_PREF_KEY);
@@ -4324,9 +4332,6 @@
     else if (themeMedia.addListener) themeMedia.addListener(onThemeMediaChange);
   }
 
-  // Transport fetch untuk GitHub Pages: sama seperti aplikasi Pages lama —
-  // POST {action, args} ke /exec. Content-Type text/plain supaya tidak kena
-  // preflight CORS; backend menjawab JSON {…} atau {error: "…"}.
   function api(fn) {
     const args = Array.prototype.slice.call(arguments, 1);
     return fetch(APP_URL, {
@@ -4478,7 +4483,6 @@
 
   function footerMarkup() {
     return '<footer class="footer-note">' +
-      '<span>Data latihan tersimpan di Google Sheets pada akun deployment.</span>' +
       '<span>' + APP_NAME + ' untuk persiapan ujian akhir SMP.</span>' +
     '</footer>';
   }
@@ -4558,25 +4562,11 @@
     focusMain();
   }
 
+  // Form login Fase 2 (§3.9): dua field (nama pengguna + kata sandi), keduanya
+  // wajib; peran disimpulkan backend dari akun (tanpa pemilih peran).
   function renderLogin() {
-    const role = state.loginRole;
-    const isTeacher = role === 'teacher';
-    const isOwner = role === 'owner';
-    const isCodeRole = isTeacher || isOwner;
-    const heading = isOwner
-      ? 'Masuk sebagai pemilik.'
-      : isTeacher
-        ? 'Masuk sebagai guru.'
-        : role === 'parent'
-          ? 'Pendampingan orang tua.'
-          : 'Buka ruang belajarmu.';
-    const intro = isOwner
-      ? 'Gunakan kode pemilik untuk mengatur guru, siswa, bank soal, dan pengaturan.'
-      : isTeacher
-        ? 'Gunakan kode guru untuk mengelola siswa, bank soal, dan pembahasan.'
-        : role === 'parent'
-          ? 'Masukkan nama anak dan PIN orang tua yang diberikan guru.'
-          : 'Masukkan nama dan PIN siswa yang diberikan guru.';
+    const heading = 'Buka ruang belajarmu.';
+    const intro = 'Masukkan nama pengguna dan password yang diberikan guru.';
     const message = state.loginMessage;
 
     app.innerHTML = '<main id="main" tabindex="-1" class="login-page">' +
@@ -4602,28 +4592,19 @@
           '<div class="page-kicker"><span class="number">Masuk</span></div>' +
           '<h2 id="login-title">' + esc(heading) + '</h2>' +
           '<p class="intro">' + esc(intro) + '</p>' +
-          '<div class="role-tabs" role="tablist" aria-label="Pilih peran">' +
-            '<button type="button" class="role-tab" role="tab" aria-selected="' + (role === 'student' ? 'true' : 'false') + '" data-action="login-role" data-role="student">Siswa</button>' +
-            '<button type="button" class="role-tab" role="tab" aria-selected="' + (role === 'parent' ? 'true' : 'false') + '" data-action="login-role" data-role="parent">Orang tua</button>' +
-            '<button type="button" class="role-tab" role="tab" aria-selected="' + (role === 'teacher' ? 'true' : 'false') + '" data-action="login-role" data-role="teacher">Guru</button>' +
-            '<button type="button" class="role-tab" role="tab" aria-selected="' + (role === 'owner' ? 'true' : 'false') + '" data-action="login-role" data-role="owner">Pemilik</button>' +
-          '</div>' +
           (message ? '<div class="alert" role="alert"><strong>Belum bisa masuk.</strong><span>' + esc(message) + '</span></div>' : '') +
           '<form data-form="login" novalidate>' +
-            (isCodeRole
-              ? '<div class="field"><label for="login-code">' + (isOwner ? 'Kode pemilik' : 'Kode guru') + '</label><div class="input-wrap"><input class="input" id="login-code" name="login-code" type="password" autocomplete="one-time-code" spellcheck="false" placeholder="' + (isOwner ? 'Masukkan kode pemilik' : 'Masukkan kode guru') + '" required><button type="button" class="input-action" data-action="toggle-secret" data-target="login-code" aria-label="Tampilkan kode">Tampilkan</button></div><p class="field-hint">' + (isOwner ? 'Kode pemilik mengatur guru, siswa, bank soal, dan pengaturan.' : 'Kode guru mengatur siswa, bank soal, dan pembukaan pembahasan.') + '</p></div>'
-              : '<div class="field"><label for="login-name">Nama siswa</label><input class="input" id="login-name" name="login-name" type="text" autocomplete="off" maxlength="40" placeholder="Tulis nama siswa" required><p class="field-hint">' + (role === 'parent' ? 'Nama anak yang terdaftar di kelas.' : 'Nama yang diberikan guru.') + '</p></div>' +
-                '<div class="field"><label for="login-secret">' + (role === 'parent' ? 'PIN orang tua' : 'PIN siswa') + '</label><div class="input-wrap"><input class="input" id="login-secret" name="login-secret" type="password" inputmode="numeric" autocomplete="current-password" maxlength="8" placeholder="4 sampai 8 angka" required><button type="button" class="input-action" data-action="toggle-secret" data-target="login-secret" aria-label="Tampilkan PIN">Tampilkan</button></div><p class="field-hint">PIN diatur oleh guru. Jangan bagikan PIN kepada teman.</p></div>') +
-            '<button type="submit" class="btn btn-primary btn-block">Masuk ke ruang ' + (isOwner ? 'pemilik' : isTeacher ? 'guru' : 'belajar') + '</button>' +
+            '<div class="field"><label for="login-name">Nama pengguna</label><input class="input" id="login-name" name="login-name" type="text" autocomplete="off" maxlength="40" placeholder="Tulis nama pengguna" required><p class="field-hint">Nama yang diberikan guru.</p></div>' +
+            '<div class="field"><label for="login-secret">Password</label><div class="input-wrap"><input class="input" id="login-secret" name="login-secret" type="password" autocomplete="current-password" spellcheck="false" placeholder="Minimal 6 karakter" required><button type="button" class="input-action" data-action="toggle-secret" data-target="login-secret" aria-label="Tampilkan password">Tampilkan</button></div><p class="field-hint">Password diatur oleh guru. Jangan bagikan password kepada teman.</p></div>' +
+            '<button type="submit" class="btn btn-primary btn-block">Masuk ke ruang belajar</button>' +
           '</form>' +
-          '<p class="login-footnote">' + (isOwner ? 'Kode pemilik hanya untuk pengelola utama. Jangan bagikan kepada siswa atau guru.' : isTeacher ? 'Kode guru awal dapat diubah dari menu Pengaturan.' : 'Belum punya PIN? Hubungi guru yang mengelola kelas.') + '</p>' +
+          '<p class="login-footnote">Belum punya password? Hubungi guru yang mengelola kelas.</p>' +
           '<button type="button" class="btn btn-ghost btn-small" data-action="open-tentang">ℹ️ Tentang pembuat aplikasi ini</button>' +
         '</section>' +
       '</div>' +
-      '<p class="footer-note"><span>Data latihan tersimpan di Google Sheets pada akun deployment.</span><span>' + APP_NAME + '</span></p>' +
     '</main>';
     focusMain();
-    const first = isCodeRole ? $('#login-code') : $('#login-name');
+    const first = $('#login-name');
     if (first) window.setTimeout(function () { first.focus(); }, 50);
   }
 
@@ -4794,6 +4775,7 @@
           '<div class="section-title-row"><h2 id="live-title">Kuis Langsung</h2><p>Gabung dengan kode dari guru. Cocok untuk kuis cepat di kelas.</p></div>' +
           '<div class="panel live-join-panel"><div><h2 style="font-size:1.25rem;margin-bottom:4px">' + esc(quizPkg.title) + '</h2><p class="panel-note">Guru membuka sesi, siswa masuk dengan kode 6 karakter.</p></div><button type="button" class="btn btn-primary btn-small" data-action="join-live">Gabung kuis</button></div>' +
         '</section>' : '') +
+        hasilBelajarMarkup(data.hasilBelajar) +
         '<section class="section-block" aria-labelledby="history-title">' +
           '<div class="section-title-row"><h2 id="history-title">Riwayat latihan</h2><p>Skor dan status pembahasan dari sesi yang sudah dikumpulkan.</p></div>' +
           historyMarkup +
@@ -4822,6 +4804,24 @@
         '<button type="button" class="btn btn-ghost btn-small" data-action="open-result" data-attempt="' + esc(attempt.id) + '">Lihat hasil</button>' +
       '</div>';
     }).join('') + '</div>' : '<div class="empty-state"><strong>Belum ada latihan yang selesai.</strong><p>Mulai latihan pemahaman atau ujian pertama untuk melihat skor dan topik yang perlu diulang.</p></div>';
+  }
+
+  // Hasil belajar (§12.1 monitoring): ringkasan per-mapel + per-set dari
+  // data.hasilBelajar (backend). Diurutkan rata-rata menaik (paling sulit
+  // dulu) supaya set mana yang paling sulit langsung terlihat.
+  function hasilBelajarMarkup(hb) {
+    if (!hb || ((!hb.perMapel || !hb.perMapel.length) && (!hb.perSet || !hb.perSet.length))) return '';
+    const mapelRows = (hb.perMapel || []).map(function (m) {
+      return '<div class=\"attempt-row\"><div><h3>' + esc(m.label) + '</h3><p>' + m.jumlah + ' sesi · terendah ' + m.terendah + ' · tertinggi ' + m.tertinggi + '</p><div class=\"attempt-scoreline\"><strong>' + m.rataSkor + '</strong><span>/100 rata-rata</span></div></div></div>';
+    }).join('');
+    const setRows = (hb.perSet || []).map(function (s) {
+      return '<div class=\"attempt-row\"><div><h3>' + esc(s.set) + '</h3><p>' + s.jumlah + ' sesi · terendah ' + s.terendah + ' · tertinggi ' + s.tertinggi + '</p><div class=\"attempt-scoreline\"><strong>' + s.rataSkor + '</strong><span>/100 rata-rata</span></div></div></div>';
+    }).join('');
+    return '<section class=\"section-block\" aria-labelledby=\"hasilbelajar-title\">' +
+      '<div class=\"section-title-row\"><h2 id=\"hasilbelajar-title\">Hasil belajar</h2><p>Rata-rata skor per mata pelajaran dan per set soal — paling rendah dulu, biar ketahuan set mana yang paling sulit.</p></div>' +
+      (mapelRows ? '<h3 class=\"section-title-14\">Per mata pelajaran</h3><div class=\"attempt-list\">' + mapelRows + '</div>' : '') +
+      (setRows ? '<h3 class=\"section-title-14\">Per set soal</h3><div class=\"attempt-list\">' + setRows + '</div>' : '') +
+    '</section>';
   }
 
   function getMapelIcon(code) {
@@ -4922,7 +4922,7 @@
     const data = state.dashboard;
     const name = data.studentName || '';
     const initial = name.charAt(0).toUpperCase();
-    const roleLabel = data.roleLabel || 'Siswa';
+    const roleLabel = data.roleLabel || 'Anak';
     const themePref = state.themePref || 'system';
     const fontScale = local.get(FONT_SCALE_KEY) || 'normal';
     const themeChip = function (pref, label) {
@@ -4943,6 +4943,7 @@
         '</section>' +
         '<section class="settings-card">' +
           '<button type="button" class="settings-row" data-action="open-profil-akun">Akun &amp; data saya <span class="chevron">›</span></button>' +
+          '<button type="button" class="settings-row" data-action="change-password">Ubah kata sandi <span class="chevron">›</span></button>' +
           '<button type="button" class="settings-row" data-action="open-pengingat">🔔 Pengingat belajar <span class="chevron">›</span></button>' +
           '<button type="button" class="settings-row" data-action="open-tentang">ℹ️ Tentang pembuat <span class="chevron">›</span></button>' +
           '<button type="button" class="settings-row" data-action="logout">↩ Keluar <span class="chevron">›</span></button>' +
@@ -4993,6 +4994,24 @@
     const attempts = data.attempts || [];
     const summary = data.summary;
 
+    // Pemilih anak (§3.9): wali dengan >1 anak memakai getLinkedStudents.
+    if (state.linkedStudents === null && !state.linkedStudentsLoading) {
+      state.linkedStudentsLoading = true;
+      api('getLinkedStudents', state.token).then(function (res) {
+        state.linkedStudents = (res && res.students) || [];
+        state.linkedStudentsLoading = false;
+        if (state.view === 'dashboard') render();
+      }).catch(function () {
+        state.linkedStudents = [];
+        state.linkedStudentsLoading = false;
+      });
+    }
+    const linked = state.linkedStudents || [];
+    const childChips = linked.length > 1 ? '<div class="teacher-actions" role="group" aria-label="Pilih anak">' + linked.map(function (s) {
+      const isCurrent = s.id === data.studentId;
+      return '<button type="button" class="btn btn-small ' + (isCurrent ? 'btn-primary' : 'btn-secondary') + '" data-action="parent-switch-child" data-student="' + esc(s.id) + '"' + (isCurrent ? ' disabled' : '') + '>' + esc(s.displayName || s.name) + '</button>';
+    }).join('') + '</div>' : '';
+
     const summaryMarkup = summary ? '<div class="summary-line">' +
       '<span><strong>' + summary.completedCount + '</strong> sesi selesai</span>' +
       '<span>Rata-rata <strong>' + summary.averageScore + '</strong></span>' +
@@ -5030,8 +5049,10 @@
       '</div>' +
       '<div class="dashboard-main">' +
         '<p class="panel-note" style="max-width:70ch;margin-bottom:18px">Skor dan jawaban tersimpan di sini. Latihan pemahaman membuka pembahasan otomatis. Ujian akhir menunggu persetujuan guru atau orang tua.</p>' +
+        childChips +
         '<div class="teacher-actions"><button type="button" class="btn btn-secondary btn-small" data-action="open-difficult">Soal sulit anak</button></div>' +
         summaryMarkup +
+        hasilBelajarMarkup(data.hasilBelajar) +
         '<section class="panel" aria-labelledby="attempt-title">' +
           '<div class="panel-head"><h2 id="attempt-title">Sesi yang sudah dikumpulkan</h2></div>' +
           listMarkup +
@@ -5106,6 +5127,7 @@
         '<div class="teacher-actions">' +
           (state.role === 'owner' ? '<button type="button" class="btn btn-primary btn-small" data-action="open-teacher-teachers">Kelola guru</button>' : '') +
           '<button type="button" class="btn btn-primary btn-small" data-action="add-student">Tambah siswa</button>' +
+          '<button type="button" class="btn btn-secondary btn-small" data-action="add-parent">Tambah wali</button>' +
           '<button type="button" class="btn btn-secondary btn-small" data-action="open-teacher-students">Kelola siswa</button>' +
           '<button type="button" class="btn btn-secondary btn-small" data-action="open-teacher-questions">Bank soal</button>' +
           '<button type="button" class="btn btn-secondary btn-small" data-action="open-teacher-packages">Paket</button>' +
@@ -5117,10 +5139,11 @@
           '<button type="button" class="btn btn-ghost btn-small" data-action="open-teacher-settings">Pengaturan</button>' +
         '</div>' +
         '<section class="panel" aria-labelledby="students-title">' +
-          '<div class="panel-head"><h2 id="students-title">Siswa</h2><span class="panel-note">' + summary.totalStudents + ' dari ' + 40 + ' siswa</span></div>' +
+          '<div class="panel-head"><h2 id="students-title">Siswa</h2><span class="panel-note">' + summary.totalStudents + ' siswa' + (summary.totalStudents >= 40 ? ' · kapasitas dibuka (peringatan: sudah 40+)' : '') + '</span></div>' +
           '<div class="teacher-toolbar"><input class="input search-input" id="student-search" type="search" placeholder="Cari nama siswa" aria-label="Cari nama siswa"><span class="panel-note">Klik Lihat untuk membuka jawaban siswa.</span></div>' +
           studentRowsMarkup(data.students, false) +
         '</section>' +
+        hasilBelajarMarkup(data.hasilBelajar) +
         recentMarkup +
         creatorCardMarkup('ringkas') +
       '</div>' +
@@ -5139,14 +5162,14 @@
     app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
       topbarMarkup() +
       '<div class="page-head">' +
-        '<div><div class="page-kicker"><span class="number">02</span><span>Kelola siswa</span></div><h1>Nama dan PIN siswa.</h1></div>' +
+        '<div><div class="page-kicker"><span class="number">02</span><span>Kelola siswa</span></div><h1>Nama dan kata sandi siswa.</h1></div>' +
         '<div class="date-note">Maksimal 40 siswa</div>' +
       '</div>' +
       '<div class="dashboard-main">' +
         '<div class="teacher-actions"><button type="button" class="btn btn-primary" data-action="add-student">Tambah siswa</button><button type="button" class="btn btn-ghost btn-small" data-action="back-dashboard">Kembali ke monitoring</button></div>' +
         '<section class="panel">' +
           '<div class="panel-head"><h2>Daftar siswa</h2><span class="panel-note">' + (data.students || []).length + ' siswa terdaftar</span></div>' +
-          '<div class="teacher-toolbar"><input class="input search-input" id="student-search" type="search" placeholder="Cari nama siswa" aria-label="Cari nama siswa"><span class="panel-note">PIN tidak dapat dilihat. Atur ulang jika siswa lupa.</span></div>' +
+          '<div class="teacher-toolbar"><input class="input search-input" id="student-search" type="search" placeholder="Cari nama siswa" aria-label="Cari nama siswa"><span class="panel-note">Kata sandi tidak dapat dilihat. Atur ulang jika siswa lupa.</span></div>' +
           studentRowsMarkup(data.students, true) +
         '</section>' +
       '</div>' +
@@ -5632,7 +5655,7 @@
   function openInstallHelp() {
     const dialog = document.createElement('dialog');
     dialog.className = 'modal';
-    dialog.innerHTML = '<div class="modal-inner"><h2>Pasang Ruang Belajar</h2><p>Shortcut ini membuka aplikasi lebih cepat. Data tetap memerlukan internet dan Google Sheets.</p><div class="install-steps"><strong>Android Chrome</strong><ol><li>Buka menu tiga titik di kanan atas.</li><li>Pilih <em>Tambahkan ke layar utama</em> atau <em>Instal aplikasi</em>.</li><li>Beri nama Ruang Belajar, lalu simpan.</li></ol><strong>iPhone Safari</strong><ol><li>Ketuk tombol Bagikan.</li><li>Pilih <em>Tambahkan ke Layar Utama</em>.</li><li>Ketuk Tambahkan.</li></ol></div><div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Tutup</button></div></div>';
+    dialog.innerHTML = '<div class="modal-inner"><h2>Pasang Ruang Belajar</h2><p>Shortcut ini membuka aplikasi lebih cepat. Data tetap memerlukan internet.</p><div class="install-steps"><strong>Android Chrome</strong><ol><li>Buka menu tiga titik di kanan atas.</li><li>Pilih <em>Tambahkan ke layar utama</em> atau <em>Instal aplikasi</em>.</li><li>Beri nama Ruang Belajar, lalu simpan.</li></ol><strong>iPhone Safari</strong><ol><li>Ketuk tombol Bagikan.</li><li>Pilih <em>Tambahkan ke Layar Utama</em>.</li><li>Ketuk Tambahkan.</li></ol></div><div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Tutup</button></div></div>';
     document.body.appendChild(dialog);
     dialog.addEventListener('click', function (event) { if (event.target === dialog) closeDialog(dialog); });
     dialog.addEventListener('cancel', function () { dialog.remove(); });
@@ -5667,7 +5690,7 @@
     app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
       topbarMarkup() +
       '<div class="page-head">' +
-        '<div><div class="page-kicker"><span class="number">04</span><span>Pengaturan guru</span></div><h1>Kode dan data kelas.</h1></div>' +
+        '<div><div class="page-kicker"><span class="number">04</span><span>Pengaturan guru</span></div><h1>Kata sandi dan data kelas.</h1></div>' +
         '<div class="date-note">Akses guru</div>' +
       '</div>' +
       '<div class="dashboard-main">' +
@@ -5678,12 +5701,13 @@
             '<div class="share-link-row"><input class="input" id="app-share-url" type="text" readonly value="' + esc(SHARE_URL) + '"><div class="share-actions"><button type="button" class="btn btn-primary btn-small" data-action="copy-app-link">Salin link</button><button type="button" class="btn btn-secondary btn-small" data-action="share-app">Bagikan</button></div></div>' +
             '<p class="data-footnote">Tempel link ini di WhatsApp atau grup kelas. Jangan bagikan link Google Sheet dan tautan laporan kepada siswa.</p>' +
           '</section>' +
-          '<section class="panel" aria-labelledby="code-title">' +
-            '<div class="panel-head"><h2 id="code-title">Kode guru</h2></div>' +
-            '<p class="panel-note">Kode ini membuka seluruh data siswa, bank soal, dan pengaturan. Ganti secara berkala dan jangan bagikan kepada siswa.</p>' +
-            '<form data-form="teacher-code" style="margin-top:18px">' +
-              '<div class="field"><label for="teacher-code">Kode guru</label><input class="input" id="teacher-code" name="teacher-code" type="text" maxlength="24" value="' + esc(data.teacherCode || '') + '" autocomplete="off" autocapitalize="characters" spellcheck="false" required></div>' +
-              '<button type="submit" class="btn btn-primary">Simpan kode guru</button>' +
+          '<section class="panel" aria-labelledby="password-title">' +
+            '<div class="panel-head"><h2 id="password-title">Ubah kata sandi</h2></div>' +
+            '<p class="panel-note">Kata sandi Anda sendiri. Minimal 6 karakter, tanpa spasi. Ganti secara berkala dan jangan bagikan kepada siswa.</p>' +
+            '<form data-form="change-password" style="margin-top:18px">' +
+              '<div class="field"><label for="cp-old">Kata sandi lama</label><div class="input-wrap"><input class="input" id="cp-old" name="cp-old" type="password" autocomplete="current-password" spellcheck="false" required><button type="button" class="input-action" data-action="toggle-secret" data-target="cp-old" aria-label="Tampilkan kata sandi">Tampilkan</button></div></div>' +
+              '<div class="field"><label for="cp-new">Kata sandi baru</label><div class="input-wrap"><input class="input" id="cp-new" name="cp-new" type="password" autocomplete="new-password" spellcheck="false" placeholder="Minimal 6 karakter" required><button type="button" class="input-action" data-action="toggle-secret" data-target="cp-new" aria-label="Tampilkan kata sandi">Tampilkan</button></div></div>' +
+              '<button type="submit" class="btn btn-primary">Simpan kata sandi baru</button>' +
             '</form>' +
           '</section>' +
           '<section class="panel" aria-labelledby="gemini-title">' +
@@ -5703,7 +5727,7 @@
               '<button type="button" class="btn btn-ghost btn-small" data-action="back-dashboard">Kembali ke monitoring</button>' +
               '<button type="button" class="btn btn-ghost btn-small" data-action="install-help">Panduan pasang</button>' +
             '</div>' +
-            '<p class="data-footnote">Kapasitas saat ini: ' + data.summary.totalStudents + ' dari 40 siswa. Login siswa memakai nama dan PIN.</p>' +
+            '<p class="data-footnote">Kapasitas saat ini: ' + data.summary.totalStudents + ' dari 40 siswa. Login memakai nama pengguna dan kata sandi.</p>' +
           '</section>' +
           creatorCardMarkup('full') +
         '</div>' +
@@ -5725,8 +5749,9 @@
     const rows = list.length ? list.map(function (t) {
       return '<div class="attempt-row">' +
         '<div><h3>' + esc(t.name) + '</h3><p>' + esc(t.id) + ' \u00b7 ' + (t.active ? 'Aktif' : 'Nonaktif') + '</p></div>' +
+        '<div class="attempt-actions"><button type="button" class="btn btn-secondary btn-small" data-action="reset-teacher-password" data-teacher="' + esc(t.id) + '" data-name="' + esc(t.name) + '">Reset kata sandi</button></div>' +
       '</div>';
-    }).join('') : '<div class="empty-state"><strong>Belum ada guru.</strong><p>Tambahkan guru untuk memberikan akses kode guru terpisah.</p></div>';
+    }).join('') : '<div class="empty-state"><strong>Belum ada guru.</strong><p>Tambahkan guru agar ia punya akun dengan kata sandi sendiri.</p></div>';
     app.innerHTML = '<main id="main" tabindex="-1" class="app-shell">' +
       topbarMarkup() +
       '<div class="page-head">' +
@@ -5754,8 +5779,8 @@
     dialog.innerHTML = '<div class="modal-inner">' +
       '<h2>Tambah guru</h2>' +
       '<form data-form="add-teacher">' +
-        '<div class="field"><label for="teacher-name">Nama guru</label><input class="input" id="teacher-name" name="teacher-name" type="text" maxlength="60" required></div>' +
-        '<div class="field"><label for="teacher-code">Kode guru</label><div class="input-wrap"><input class="input" id="teacher-code" name="teacher-code" type="password" autocomplete="new-password" spellcheck="false" minlength="4" required><button type="button" class="input-action" data-action="toggle-secret" data-target="teacher-code" aria-label="Tampilkan kode">Tampilkan</button></div><p class="field-hint">Kode 6 sampai 24 karakter, huruf, angka, atau tanda hubung.</p></div>' +
+        '<div class="field"><label for="teacher-name">Nama guru</label><input class="input" id="teacher-name" name="teacher-name" type="text" maxlength="40" required></div>' +
+        '<div class="field"><label for="teacher-password">Kata sandi sementara</label><div class="input-wrap"><input class="input" id="teacher-password" name="teacher-password" type="password" autocomplete="new-password" spellcheck="false" placeholder="Minimal 6 karakter" required><button type="button" class="input-action" data-action="toggle-secret" data-target="teacher-password" aria-label="Tampilkan kata sandi">Tampilkan</button></div><p class="field-hint">Minimal 6 karakter, tanpa spasi. Berikan kata sandi ini kepada guru; ia bisa mengubahnya dari Profil.</p></div>' +
         '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="close-modal">Batal</button><button type="submit" class="btn btn-primary">Simpan guru</button></div>' +
       '</form>' +
     '</div>';
@@ -5765,10 +5790,12 @@
     form.addEventListener('submit', function (event) {
       event.preventDefault();
       const name = $('#teacher-name', dialog).value.trim();
-      const code = $('#teacher-code', dialog).value.trim();
+      const tempPassword = $('#teacher-password', dialog).value;
+      if (name.length < 2) { showToast('Nama guru minimal 2 karakter.', 'error'); return; }
+      if (tempPassword.length < 6 || /\s/.test(tempPassword)) { showToast('Kata sandi minimal 6 karakter dan tidak boleh mengandung spasi.', 'error'); return; }
       const btn = $('button[type="submit"]', form);
       setButtonBusy(btn, true, 'Menyimpan...');
-      api('saveTeacher', state.token, { name: name, code: code }).then(function () {
+      api('createTeacher', state.token, { name: name, tempPassword: tempPassword }).then(function () {
         state.teacherTeachers = null;
         closeDialog(dialog);
         showToast('Guru ditambahkan.', 'success');
@@ -5807,7 +5834,7 @@
       topbarMarkup() +
       '<div class="teacher-student-head">' +
         '<div><button type="button" class="text-button" data-action="back-dashboard">Kembali ke monitoring</button><h1>' + esc(student.name) + '</h1><p>' + (student.active ? 'Siswa aktif' : 'Siswa nonaktif') + '</p></div>' +
-        '<div class="actions"><button type="button" class="btn btn-secondary btn-small" data-action="edit-student" data-student="' + esc(student.id) + '">Atur siswa</button></div>' +
+        ((state.role === 'teacher' || state.role === 'owner') ? '<div class="actions"><button type="button" class="btn btn-secondary btn-small" data-action="edit-student" data-student="' + esc(student.id) + '">Atur siswa</button></div>' : '') +
       '</div>' +
       '<div class="dashboard-main">' +
         (summary ? '<div class="summary-line"><span><strong>' + summary.completedCount + '</strong> sesi</span><span>Rata-rata <strong>' + summary.averageScore + '</strong></span><span>Terbaik <strong>' + summary.bestScore + '</strong></span><span>Terakhir <strong>' + summary.lastScore + '</strong></span></div>' : '') +
@@ -7145,13 +7172,14 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     return api('getDashboard', state.token).then(function (data) {
       state.dashboard = data;
       state.role = data.role;
+      state.linkedStudents = null;
       state.view = opts.view || 'dashboard';
       render();
       return data;
     }).catch(function (error) {
       if (/sesi/i.test(error.message)) {
         clearSession();
-        state.loginMessage = 'Sesi berakhir. Masuk kembali dengan nama dan PIN.';
+        state.loginMessage = 'Sesi berakhir. Masuk kembali dengan nama pengguna dan password.';
         state.view = 'login';
         render();
         return null;
@@ -7182,7 +7210,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       render();
     }).catch(function (error) {
       clearSession();
-      state.loginMessage = /sesi/i.test(error.message) ? 'Sesi berakhir. Masuk kembali dengan nama dan PIN.' : '';
+      state.loginMessage = /sesi/i.test(error.message) ? 'Sesi berakhir. Masuk kembali dengan nama pengguna dan password.' : '';
       state.view = 'login';
       render();
     });
@@ -7222,35 +7250,34 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     state.liveHash = '';
   }
 
+  // Login Fase 2 (§3.9): api('login', name, secret) — tanpa parameter peran.
+  // Kata sandi TIDAK pernah di-trim (Q6/R2: case-sensitive, tanpa normalisasi).
   function handleLogin(form) {
-    const role = state.loginRole;
-    const isTeacher = role === 'teacher';
-    const isOwner = role === 'owner';
-    const isCodeRole = isTeacher || isOwner;
     const nameInput = $('#login-name');
-    const secretInput = isCodeRole ? $('#login-code') : $('#login-secret');
-    const name = isCodeRole ? '' : (nameInput ? nameInput.value.trim() : '');
-    const secret = secretInput ? secretInput.value.trim() : '';
+    const secretInput = $('#login-secret');
+    const name = nameInput ? nameInput.value.trim() : '';
+    const secret = secretInput ? secretInput.value : '';
     const button = $('button[type="submit"]', form);
 
-    if (!isCodeRole && !name) {
-      state.loginMessage = 'Masukkan nama siswa terlebih dahulu.';
+    if (!name) {
+      state.loginMessage = 'Masukkan nama pengguna terlebih dahulu.';
       renderLogin();
       return;
     }
     if (!secret) {
-      state.loginMessage = isOwner ? 'Masukkan kode pemilik.' : isTeacher ? 'Masukkan kode guru.' : 'Masukkan PIN.';
+      state.loginMessage = 'Masukkan password.';
       renderLogin();
       return;
     }
 
     state.loginMessage = '';
     setButtonBusy(button, true, 'Memeriksa...');
-    api('login', role, name, secret).then(function (data) {
+    api('login', name, secret).then(function (data) {
       state.token = data.token;
       state.role = data.role;
       storage.set(SESSION_KEY, data.token);
       state.reminderPromptShown = false;
+      state.linkedStudents = null;
       return loadDashboard();
     }).then(function () {
       if (state.dashboard) showToast('Selamat datang, ' + (state.dashboard.studentName || state.dashboard.name) + '.', 'success');
@@ -7685,14 +7712,21 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     });
   }
 
-  function saveTeacherCode(form) {
-    const input = $('#teacher-code');
+  // Ubah kata sandi sendiri (§3.9): memanggil changePassword (kata sandi lama + baru).
+  function saveChangePassword(form) {
+    const oldInput = $('#cp-old', form);
+    const newInput = $('#cp-new', form);
+    const oldPassword = oldInput ? oldInput.value : '';
+    const newPassword = newInput ? newInput.value : '';
+    if (!oldPassword || !newPassword) { showToast('Isi kata sandi lama dan kata sandi baru.', 'error'); return; }
+    if (newPassword.length < 6 || /\s/.test(newPassword)) { showToast('Kata sandi minimal 6 karakter dan tidak boleh mengandung spasi.', 'error'); return; }
     const button = $('button[type="submit"]', form);
     setButtonBusy(button, true, 'Menyimpan...');
-    api('updateTeacherCode', state.token, input.value).then(function (data) {
-      state.dashboard.teacherCode = data.teacherCode;
-      showToast('Kode guru diperbarui.', 'success');
-      render();
+    api('changePassword', state.token, { oldPassword: oldPassword, newPassword: newPassword }).then(function () {
+      showToast('Kata sandi diubah.', 'success');
+      if (oldInput) oldInput.value = '';
+      if (newInput) newInput.value = '';
+      setButtonBusy(button, false);
     }).catch(function (error) {
       showToast(error.message, 'error');
       setButtonBusy(button, false);
@@ -7715,18 +7749,21 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     });
   }
 
+  // Modal siswa Fase 2 (§3.9): tambah memanggil createStudent (nama + kata sandi
+  // sementara — field PIN wali DIHAPUS, wali dibuat terpisah lewat Tambah wali);
+  // atur memanggil saveStudent, dan kata sandi baru (bila diisi) memanggil
+  // resetPassword (§3.7).
   function openStudentModal(student) {
     const isEdit = !!student;
     const dialog = document.createElement('dialog');
     dialog.className = 'modal student-modal';
     dialog.innerHTML = '<div class="modal-inner">' +
       '<h2>' + (isEdit ? 'Atur siswa' : 'Tambah siswa') + '</h2>' +
-      '<p>' + (isEdit ? 'Kosongkan PIN jika tidak ingin mengubahnya.' : 'Tentukan nama dan dua PIN. Berikan PIN kepada siswa dan orang tua.') + '</p>' +
+      '<p>' + (isEdit ? 'Kosongkan kata sandi jika tidak ingin mengubahnya.' : 'Tentukan nama pengguna dan kata sandi sementara. Berikan kata sandi kepada siswa. Akun wali dibuat terpisah lewat tombol Tambah wali.') + '</p>' +
       '<form id="student-form">' +
         '<div class="form-grid">' +
-          '<div class="field full"><label for="sf-name">Nama siswa</label><input class="input" id="sf-name" type="text" maxlength="40" value="' + esc(isEdit ? student.name : '') + '" required></div>' +
-          '<div class="field"><label for="sf-student-pin">PIN siswa</label><input class="input" id="sf-student-pin" type="text" inputmode="numeric" maxlength="8" placeholder="' + (isEdit ? 'Kosongkan jika tetap' : '4 sampai 8 angka') + '"' + (isEdit ? '' : ' required') + '></div>' +
-          '<div class="field"><label for="sf-parent-pin">PIN orang tua</label><input class="input" id="sf-parent-pin" type="text" inputmode="numeric" maxlength="8" placeholder="' + (isEdit ? 'Kosongkan jika tetap' : '4 sampai 8 angka') + '"' + (isEdit ? '' : ' required') + '></div>' +
+          '<div class="field full"><label for="sf-name">' + (isEdit ? 'Nama siswa' : 'Nama pengguna') + '</label><input class="input" id="sf-name" type="text" maxlength="40" value="' + esc(isEdit ? student.name : '') + '" required></div>' +
+          '<div class="field full"><label for="sf-password">' + (isEdit ? 'Kata sandi baru' : 'Kata sandi sementara') + '</label><div class="input-wrap"><input class="input" id="sf-password" type="password" autocomplete="new-password" spellcheck="false" placeholder="' + (isEdit ? 'Kosongkan jika tetap' : 'Minimal 6 karakter') + '"' + (isEdit ? '' : ' required') + '><button type="button" class="input-action" data-action="toggle-secret" data-target="sf-password" aria-label="Tampilkan kata sandi">Tampilkan</button></div><p class="field-hint">Minimal 6 karakter, tanpa spasi.</p></div>' +
           (isEdit ? '<div class="field full checkbox-row"><input type="checkbox" id="sf-active"' + (student.active ? ' checked' : '') + '> <span>Akun siswa aktif dan boleh masuk.</span></div>' : '') +
         '</div>' +
         '<div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Batal</button><button type="submit" class="btn btn-primary">Simpan siswa</button></div>' +
@@ -7740,25 +7777,23 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     dialog.querySelector('form').addEventListener('submit', function (event) {
       event.preventDefault();
       const name = $('#sf-name').value.trim();
-      const studentPin = $('#sf-student-pin').value.trim();
-      const parentPin = $('#sf-parent-pin').value.trim();
+      const tempPassword = $('#sf-password').value;
       const active = isEdit ? $('#sf-active').checked : true;
       if (name.length < 2) { showToast('Nama siswa minimal 2 karakter.', 'error'); return; }
-      if (!isEdit && !/^\d{4,8}$/.test(studentPin)) { showToast('PIN siswa harus 4 sampai 8 angka.', 'error'); return; }
-      if (!isEdit && !/^\d{4,8}$/.test(parentPin)) { showToast('PIN orang tua harus 4 sampai 8 angka.', 'error'); return; }
-      if (studentPin && !/^\d{4,8}$/.test(studentPin)) { showToast('PIN siswa harus 4 sampai 8 angka.', 'error'); return; }
-      if (parentPin && !/^\d{4,8}$/.test(parentPin)) { showToast('PIN orang tua harus 4 sampai 8 angka.', 'error'); return; }
+      if (tempPassword && (tempPassword.length < 6 || /\s/.test(tempPassword))) { showToast('Kata sandi minimal 6 karakter dan tidak boleh mengandung spasi.', 'error'); return; }
+      if (!isEdit && !tempPassword) { showToast('Isi kata sandi sementara.', 'error'); return; }
       const button = $('button[type="submit"]', event.target);
       setButtonBusy(button, true, 'Menyimpan...');
-      api('saveStudent', state.token, {
-        id: isEdit ? student.id : '',
-        name: name,
-        studentPin: studentPin,
-        parentPin: parentPin,
-        active: active
-      }).then(function () {
+      const done = isEdit
+        ? api('saveStudent', state.token, { id: student.id, name: name, active: active }).then(function () {
+            if (!tempPassword) return null;
+            return api('resetPassword', state.token, { accountType: 'student', accountId: student.id, tempPassword: tempPassword });
+          })
+        : api('createStudent', state.token, { name: name, tempPassword: tempPassword });
+      done.then(function (result) {
         closeDialog(dialog);
         showToast(isEdit ? 'Data siswa diperbarui.' : 'Siswa ditambahkan.', 'success');
+        if (result && result.warning) showToast(result.warning, 'warning');
         return loadDashboard({ view: 'teacher-students' });
       }).catch(function (error) {
         showToast(error.message, 'error');
@@ -7767,6 +7802,138 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     });
     dialog.showModal();
     const first = $('#sf-name', dialog);
+    if (first) first.focus();
+  }
+
+  // Modal wali Fase 2 (§3.9): memanggil createParent (nama + kata sandi sementara
+  // + pilih anak yang tertaut); daftar wali yang sudah tertaut via getLinkedParents.
+  function openParentModal() {
+    const students = (state.dashboard && state.dashboard.students) || [];
+    if (!students.length) { showToast('Belum ada siswa yang tertaut.', 'error'); return; }
+    const dialog = document.createElement('dialog');
+    dialog.className = 'modal student-modal';
+    const options = students.map(function (s) {
+      return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>';
+    }).join('');
+    dialog.innerHTML = '<div class="modal-inner">' +
+      '<h2>Tambah wali</h2>' +
+      '<p>Buat akun wali untuk satu anak. Berikan nama pengguna dan kata sandi sementara kepada wali.</p>' +
+      '<form id="parent-form">' +
+        '<div class="form-grid">' +
+          '<div class="field full"><label for="pf-student">Anak</label><select class="input" id="pf-student">' + options + '</select></div>' +
+          '<div class="field full"><label for="pf-name">Nama wali</label><input class="input" id="pf-name" type="text" maxlength="40" placeholder="Nama wali" required></div>' +
+          '<div class="field full"><label for="pf-password">Kata sandi sementara</label><div class="input-wrap"><input class="input" id="pf-password" type="password" autocomplete="new-password" spellcheck="false" placeholder="Minimal 6 karakter" required><button type="button" class="input-action" data-action="toggle-secret" data-target="pf-password" aria-label="Tampilkan kata sandi">Tampilkan</button></div><p class="field-hint">Minimal 6 karakter, tanpa spasi.</p></div>' +
+        '</div>' +
+        '<div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Batal</button><button type="submit" class="btn btn-primary">Simpan wali</button></div>' +
+      '</form>' +
+      '<div id="pf-parents" style="margin-top:18px"></div>' +
+    '</div>';
+    document.body.appendChild(dialog);
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog) closeDialog(dialog);
+    });
+    dialog.addEventListener('cancel', function () { dialog.remove(); });
+    const refreshParents = function () {
+      const studentId = $('#pf-student', dialog).value;
+      const box = $('#pf-parents', dialog);
+      if (!box) return;
+      box.innerHTML = '<p class="panel-note">Memuat wali yang sudah tertaut...</p>';
+      api('getLinkedParents', state.token, studentId).then(function (res) {
+        const parents = (res && res.parents) || [];
+        box.innerHTML = parents.length
+          ? '<h3 style="margin-bottom:8px">Wali yang sudah tertaut</h3>' + parents.map(function (p) {
+              return '<div class="attempt-row"><div><h3>' + esc(p.name) + '</h3><p>' + (p.active ? 'Aktif' : 'Nonaktif') + '</p></div>' +
+                '<div class="attempt-actions"><button type="button" class="btn btn-secondary btn-small" data-action="reset-parent-password" data-parent="' + esc(p.id) + '" data-name="' + esc(p.name) + '">Reset kata sandi</button></div></div>';
+            }).join('')
+          : '<p class="panel-note">Belum ada wali untuk anak ini.</p>';
+      }).catch(function (error) {
+        box.innerHTML = '<p class="panel-note">' + esc(error.message) + '</p>';
+      });
+    };
+    $('#pf-student', dialog).addEventListener('change', refreshParents);
+    dialog.querySelector('form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      const studentId = $('#pf-student', dialog).value;
+      const name = $('#pf-name', dialog).value.trim();
+      const tempPassword = $('#pf-password', dialog).value;
+      if (name.length < 2) { showToast('Nama wali minimal 2 karakter.', 'error'); return; }
+      if (tempPassword.length < 6 || /\s/.test(tempPassword)) { showToast('Kata sandi minimal 6 karakter dan tidak boleh mengandung spasi.', 'error'); return; }
+      const button = $('button[type="submit"]', event.target);
+      setButtonBusy(button, true, 'Menyimpan...');
+      api('createParent', state.token, { name: name, tempPassword: tempPassword, studentId: studentId }).then(function () {
+        showToast('Wali ditambahkan.', 'success');
+        $('#pf-name', dialog).value = '';
+        $('#pf-password', dialog).value = '';
+        setButtonBusy(button, false);
+        refreshParents();
+      }).catch(function (error) {
+        showToast(error.message, 'error');
+        setButtonBusy(button, false);
+      });
+    });
+    dialog.showModal();
+    refreshParents();
+    const first = $('#pf-name', dialog);
+    if (first) first.focus();
+  }
+
+  // Dialog reset kata sandi (§3.7): memanggil resetPassword.
+  function openResetPasswordModal(accountType, accountId, label) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'modal';
+    dialog.innerHTML = '<div class="modal-inner">' +
+      '<h2>Reset kata sandi</h2>' +
+      '<p>Atur kata sandi sementara baru untuk ' + esc(label || 'akun ini') + '. Berikan kata sandi ini kepada pemilik akun.</p>' +
+      '<form id="reset-form">' +
+        '<div class="field"><label for="rp-password">Kata sandi sementara baru</label><div class="input-wrap"><input class="input" id="rp-password" name="rp-password" type="password" autocomplete="new-password" spellcheck="false" placeholder="Minimal 6 karakter" required><button type="button" class="input-action" data-action="toggle-secret" data-target="rp-password" aria-label="Tampilkan kata sandi">Tampilkan</button></div><p class="field-hint">Minimal 6 karakter, tanpa spasi.</p></div>' +
+        '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="close-modal">Batal</button><button type="submit" class="btn btn-primary">Simpan kata sandi baru</button></div>' +
+      '</form>' +
+    '</div>';
+    document.body.appendChild(dialog);
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog) closeDialog(dialog);
+    });
+    dialog.addEventListener('cancel', function () { dialog.remove(); });
+    dialog.querySelector('form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      const tempPassword = $('#rp-password', dialog).value;
+      if (tempPassword.length < 6 || /\s/.test(tempPassword)) { showToast('Kata sandi minimal 6 karakter dan tidak boleh mengandung spasi.', 'error'); return; }
+      const button = $('button[type="submit"]', event.target);
+      setButtonBusy(button, true, 'Menyimpan...');
+      api('resetPassword', state.token, { accountType: accountType, accountId: accountId, tempPassword: tempPassword }).then(function () {
+        closeDialog(dialog);
+        showToast('Kata sandi direset.', 'success');
+      }).catch(function (error) {
+        showToast(error.message, 'error');
+        setButtonBusy(button, false);
+      });
+    });
+    dialog.showModal();
+    const first = $('#rp-password', dialog);
+    if (first) first.focus();
+  }
+
+  // Dialog ubah kata sandi dari Profil (§3.9): form-nya memakai
+  // data-form="change-password" sehingga ditangani saveChangePassword.
+  function openChangePasswordModal() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'modal';
+    dialog.innerHTML = '<div class="modal-inner">' +
+      '<h2>Ubah kata sandi</h2>' +
+      '<p>Kata sandi baru minimal 6 karakter, tanpa spasi.</p>' +
+      '<form data-form="change-password">' +
+        '<div class="field"><label for="cp-old">Kata sandi lama</label><div class="input-wrap"><input class="input" id="cp-old" name="cp-old" type="password" autocomplete="current-password" spellcheck="false" required><button type="button" class="input-action" data-action="toggle-secret" data-target="cp-old" aria-label="Tampilkan kata sandi">Tampilkan</button></div></div>' +
+        '<div class="field"><label for="cp-new">Kata sandi baru</label><div class="input-wrap"><input class="input" id="cp-new" name="cp-new" type="password" autocomplete="new-password" spellcheck="false" placeholder="Minimal 6 karakter" required><button type="button" class="input-action" data-action="toggle-secret" data-target="cp-new" aria-label="Tampilkan kata sandi">Tampilkan</button></div></div>' +
+        '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="close-modal">Batal</button><button type="submit" class="btn btn-primary">Simpan kata sandi baru</button></div>' +
+      '</form>' +
+    '</div>';
+    document.body.appendChild(dialog);
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog) closeDialog(dialog);
+    });
+    dialog.addEventListener('cancel', function () { dialog.remove(); });
+    dialog.showModal();
+    const first = $('#cp-old', dialog);
     if (first) first.focus();
   }
 
@@ -8268,13 +8435,6 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       return;
     }
 
-    if (action === 'login-role') {
-      state.loginRole = target.getAttribute('data-role');
-      state.loginMessage = '';
-      renderLogin();
-      return;
-    }
-
     if (action === 'logout') { logout(); return; }
     if (action === 'retry-boot') { boot(); return; }
 
@@ -8679,6 +8839,11 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     if (action === 'edit-package') { const p = (state.teacherPackages || []).filter(function (x) { return x.id === target.getAttribute('data-package'); })[0]; if (p) openPackageModal(p); return; }
     if (action === 'open-teacher-settings') { openTeacherView('teacher-settings'); return; }
     if (action === 'add-student') { openStudentModal(null); return; }
+    if (action === 'add-parent') { openParentModal(); return; }
+    if (action === 'change-password') { openChangePasswordModal(); return; }
+    if (action === 'reset-teacher-password') { openResetPasswordModal('teacher', target.getAttribute('data-teacher'), target.getAttribute('data-name')); return; }
+    if (action === 'reset-parent-password') { openResetPasswordModal('parent', target.getAttribute('data-parent'), target.getAttribute('data-name')); return; }
+    if (action === 'parent-switch-child') { openStudent(target.getAttribute('data-student')); return; }
     if (action === 'edit-student') {
       const student = findStudent(target.getAttribute('data-student'));
       if (student) openStudentModal(student);
@@ -8785,7 +8950,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     event.preventDefault();
     const type = form.getAttribute('data-form');
     if (type === 'login') handleLogin(form);
-    if (type === 'teacher-code') saveTeacherCode(form);
+    if (type === 'change-password') saveChangePassword(form);
     if (type === 'gemini-key') saveGeminiKey(form);
   });
 
