@@ -4035,6 +4035,12 @@
   .latihan-bab-check small {
     color: var(--muted);
   }
+  .latihan-subbab-check {
+    margin-left: 28px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    font-size: 0.88rem;
+  }
 
   /* === B1: Komponen baru === */
   .greeting-row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
@@ -4225,6 +4231,7 @@
     latihanSearch: '',
     latihanBabDipilih: [],
     latihanSubbabDipilih: '',
+    latihanSubbabDipilihMulti: [],
     latihanJumlahDipilih: 10,
     latihanTopikError: '',
     latihanBabInitialized: false,
@@ -6396,6 +6403,11 @@
       state.latihanBabInitialized = true;
       if (mode === 'latihan' && topik.bab) {
         state.latihanBabDipilih = topik.bab.map(function (b) { return b.bab; });
+        var semuaSubbab = [];
+        topik.bab.forEach(function (b) {
+          (b.subbab || []).forEach(function (s) { semuaSubbab.push(s.subbab); });
+        });
+        state.latihanSubbabDipilihMulti = semuaSubbab;
       }
       if (mode === 'ph' && topik.bab && topik.bab[0] && topik.bab[0].subbab && topik.bab[0].subbab[0]) {
         if (!state.latihanSubbabDipilih) {
@@ -6418,16 +6430,26 @@
     if (mode === 'latihan') {
       var babRows = topik.bab.map(function (bab) {
         var checked = state.latihanBabDipilih.indexOf(bab.bab) !== -1;
+        var subbabRows = '';
+        if (checked) {
+          subbabRows = (bab.subbab || []).map(function (sub) {
+            var subChecked = state.latihanSubbabDipilihMulti.indexOf(sub.subbab) !== -1;
+            return '<label class="latihan-bab-check latihan-subbab-check">' +
+              '<input type="checkbox" data-action="latihan-toggle-subbab-multi" data-subbab="' + esc(sub.subbab) + '"' + (subChecked ? ' checked' : '') + '> ' +
+              '<span>' + esc(sub.subbab) + ' <small>(' + sub.jumlah + ' soal)</small></span>' +
+            '</label>';
+          }).join('');
+        }
         return '<label class="latihan-bab-check">' +
           '<input type="checkbox" data-action="latihan-toggle-bab" data-bab="' + esc(bab.bab) + '"' + (checked ? ' checked' : '') + '> ' +
           '<span>' + esc(bab.bab) + ' <small>(' + bab.jumlah + ' soal)</small></span>' +
-        '</label>';
+        '</label>' + subbabRows;
       }).join('');
       jumlahOptions = '<div class="latihan-bab-check"><strong>Jumlah soal:</strong>' +
         [10, 20, 30].map(function (n) {
           return ' <button type="button" class="btn btn-ghost btn-small' + (state.latihanJumlahDipilih === n ? ' is-selected' : '') + '" data-action="latihan-jumlah" data-jumlah="' + n + '">' + n + '</button>';
         }).join('') + '</div>';
-      bodyMarkup = '<div class="section-block"><h2>Pilih bab</h2>' + babRows + jumlahOptions + '</div>';
+      bodyMarkup = '<div class="section-block"><h2>Pilih bab &amp; sub-bab</h2>' + babRows + jumlahOptions + '</div>';
     } else if (mode === 'ph') {
       var subbabRows = topik.bab.map(function (bab) {
         return bab.subbab.map(function (sub) {
@@ -6615,6 +6637,12 @@
       bab = state.latihanBabDipilih.slice();
       if (!bab.length) {
         state.latihanTopikError = 'Pilih minimal satu bab.';
+        render();
+        return;
+      }
+      subbab = state.latihanSubbabDipilihMulti.slice();
+      if (!subbab.length) {
+        state.latihanTopikError = 'Pilih minimal satu sub-bab.';
         render();
         return;
       }
@@ -7231,6 +7259,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     state.tkaGabunganMtk = null;
     state.latihanBabDipilih = [];
     state.latihanSubbabDipilih = '';
+    state.latihanSubbabDipilihMulti = [];
     state.latihanJumlahDipilih = 10;
     state.latihanTopikError = '';
     state.questions = [];
@@ -8637,6 +8666,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       state.latihanMapel = target.getAttribute('data-mapel');
       state.latihanBabDipilih = [];
       state.latihanSubbabDipilih = '';
+      state.latihanSubbabDipilihMulti = [];
       state.latihanBabInitialized = false;
       state.view = 'latihan-topik';
       if (!state.latihanMode) state.latihanMode = 'latihan';
@@ -8655,10 +8685,29 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       var bab = target.getAttribute('data-bab');
       if (!bab) return;
       var idx = state.latihanBabDipilih.indexOf(bab);
+      var topikAktif = state.latihanTopik[state.latihanMapel] || {};
+      var topikBab = (topikAktif.bab || []).find(function (b) { return b.bab === bab; });
+      var babSubbab = (topikBab && topikBab.subbab || []).map(function (s) { return s.subbab; });
       if (idx >= 0) {
         state.latihanBabDipilih.splice(idx, 1);
+        state.latihanSubbabDipilihMulti = state.latihanSubbabDipilihMulti.filter(function (s) { return babSubbab.indexOf(s) === -1; });
       } else {
         state.latihanBabDipilih.push(bab);
+        babSubbab.forEach(function (s) {
+          if (state.latihanSubbabDipilihMulti.indexOf(s) === -1) state.latihanSubbabDipilihMulti.push(s);
+        });
+      }
+      render();
+      return;
+    }
+    if (action === 'latihan-toggle-subbab-multi') {
+      var subbabNama = target.getAttribute('data-subbab');
+      if (!subbabNama) return;
+      var subIdx = state.latihanSubbabDipilihMulti.indexOf(subbabNama);
+      if (subIdx >= 0) {
+        state.latihanSubbabDipilihMulti.splice(subIdx, 1);
+      } else {
+        state.latihanSubbabDipilihMulti.push(subbabNama);
       }
       render();
       return;
@@ -9035,6 +9084,5 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
         });
       });
     }
-  </script>
 </body>
 </html>
