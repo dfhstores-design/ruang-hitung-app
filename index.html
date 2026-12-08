@@ -4652,13 +4652,15 @@
         api('latihanGetTopik', state.token, 'ips').catch(function () { return null; }),
         api('latihanGetTopik', state.token, 'bing').catch(function () { return null; }),
         api('latihanGetTopik', state.token, 'pancasila').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'sbp').catch(function () { return null; })
+        api('latihanGetTopik', state.token, 'sbp').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'inf').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'pjk').catch(function () { return null; })
       ]).then(function (results) {
-        state.latihanTopik = { mtk: results[0], bi: results[1], ipa: results[2], pai: results[3], ips: results[4], bing: results[5], pancasila: results[6], sbp: results[7] };
+        state.latihanTopik = { mtk: results[0], bi: results[1], ipa: results[2], pai: results[3], ips: results[4], bing: results[5], pancasila: results[6], sbp: results[7], inf: results[8], pjk: results[9] };
         state.latihanTopikLoading = false;
         if (state.view === 'dashboard') render();
       }).catch(function () {
-        state.latihanTopik = { mtk: null, bi: null, ipa: null, pai: null, ips: null, bing: null, pancasila: null, sbp: null };
+        state.latihanTopik = { mtk: null, bi: null, ipa: null, pai: null, ips: null, bing: null, pancasila: null, sbp: null, inf: null, pjk: null };
         state.latihanTopikLoading = false;
         if (state.view === 'dashboard') render();
       });
@@ -4845,6 +4847,8 @@
     else if (code === 'pancasila') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6l7-3z"/><path d="M12 8l.8 1.7 1.9.3-1.4 1.3.3 1.9-1.6-.9-1.6.9.3-1.9-1.4-1.3 1.9-.3.8-1.7z" fill="currentColor" stroke="none"/></svg>';
     else if (code === 'sunda') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3"/><path d="M2 13l10-8 10 8"/><path d="M5.5 12.5V20h13v-7.5"/><path d="M10 20v-4.5h4V20"/></svg>';
     else if (code === 'sbp') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 1.4-2.1-.6-1.3.2-2.9 1.9-2.9H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"/><circle cx="7.5" cy="10.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="10" cy="7" r="1.1" fill="currentColor" stroke="none"/><circle cx="14" cy="7.5" r="1.1" fill="currentColor" stroke="none"/><path d="M17.5 15.5l3.5 3.5"/></svg>';
+    else if (code === 'inf') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/></svg>';
+    else if (code === 'pjk') svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5l2.7 2-1 3.2h-3.4l-1-3.2z"/></svg>';
     else svg = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>';
     return svg;
   }
@@ -4866,6 +4870,8 @@
       { code: 'sbp', name: 'SBP', tile: '#FEF9C3', ink: '#7C5CBF' },
       { code: 'ips', name: 'IPS', tile: '#E8E4F5', ink: '#5B4A9E' },
       { code: 'mtk', name: 'Matematika', tile: '#FEF3C7', ink: '#8A6D00' },
+      { code: 'inf', name: 'Informatika', tile: '#CFFAFE', ink: '#155E75' },
+      { code: 'pjk', name: 'PJOK', tile: '#FEF3C7', ink: '#92400E' },
       { code: 'sunda', name: 'B. Sunda', tile: '#FFEDD5', ink: '#8B5E3C' }
     ];
     return '<div class="mapel-grid">' + mapels.map(function (m) {
@@ -6189,9 +6195,11 @@
         api('latihanGetTopik', state.token, 'ips').catch(function () { return null; }),
         api('latihanGetTopik', state.token, 'bing').catch(function () { return null; }),
         api('latihanGetTopik', state.token, 'pancasila').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'sbp').catch(function () { return null; })
+        api('latihanGetTopik', state.token, 'sbp').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'inf').catch(function () { return null; }),
+        api('latihanGetTopik', state.token, 'pjk').catch(function () { return null; })
       ]).then(function (results) {
-        state.latihanTopik = { mtk: results[0], bi: results[1], ipa: results[2], pai: results[3], ips: results[4], bing: results[5], pancasila: results[6], sbp: results[7] };
+        state.latihanTopik = { mtk: results[0], bi: results[1], ipa: results[2], pai: results[3], ips: results[4], bing: results[5], pancasila: results[6], sbp: results[7], inf: results[8], pjk: results[9] };
         render();
       });
       return;
@@ -6205,8 +6213,10 @@
     var bing = state.latihanTopik.bing;
     var pancasila = state.latihanTopik.pancasila;
     var sbp = state.latihanTopik.sbp;
+    var inf = state.latihanTopik.inf;
+    var pjk = state.latihanTopik.pjk;
 
-    if (!mtk && !bi && !ipa && !pai && !ips && !bing && !pancasila && !sbp) {
+    if (!mtk && !bi && !ipa && !pai && !ips && !bing && !pancasila && !sbp && !inf && !pjk) {
       app.innerHTML = '<main id="main" tabindex="-1" class="app-shell narrow">' +
         topbarMarkup() +
         '<div class="section-block">' +
@@ -6246,7 +6256,9 @@
         var poolBing = latihanGetPool(bing, def.id);
         var poolPancasila = latihanGetPool(pancasila, def.id);
         var poolSbp = latihanGetPool(sbp, def.id);
-        locked = poolMtk === 0 && poolBi === 0 && poolIpa === 0 && poolPai === 0 && poolIps === 0 && poolBing === 0 && poolPancasila === 0 && poolSbp === 0;
+        var poolInf = latihanGetPool(inf, def.id);
+        var poolPjk = latihanGetPool(pjk, def.id);
+        locked = poolMtk === 0 && poolBi === 0 && poolIpa === 0 && poolPai === 0 && poolIps === 0 && poolBing === 0 && poolPancasila === 0 && poolSbp === 0 && poolInf === 0 && poolPjk === 0;
         info = 'MTK: ' + (mtk ? (poolMtk + ' soal') : 'belum ada soal')
           + ' · BI: ' + (bi ? (poolBi + ' soal') : 'belum ada soal')
           + ' · IPA: ' + (ipa ? (poolIpa + ' soal') : 'belum ada soal')
@@ -6254,7 +6266,9 @@
           + ' · IPS: ' + (ips ? (poolIps + ' soal') : 'belum ada soal')
           + ' · BIng: ' + (bing ? (poolBing + ' soal') : 'belum ada soal')
           + ' · Pancasila: ' + (pancasila ? (poolPancasila + ' soal') : 'belum ada soal')
-          + ' · SBP: ' + (sbp ? (poolSbp + ' soal') : 'belum ada soal');
+          + ' · SBP: ' + (sbp ? (poolSbp + ' soal') : 'belum ada soal')
+          + ' · Informatika: ' + (inf ? (poolInf + ' soal') : 'belum ada soal')
+          + ' · PJOK: ' + (pjk ? (poolPjk + ' soal') : 'belum ada soal');
         if (locked) {
           button = '<button type="button" class="btn btn-primary" disabled>Pilih</button>';
         } else {
@@ -6336,7 +6350,7 @@
     var mode = state.latihanMode || 'latihan';
     var modeLabel = latihanModeLabel(mode);
     var topik = state.latihanMapel ? state.latihanTopik[state.latihanMapel] : null;
-    var mapelLabels = { 'mtk': 'Matematika', 'bi': 'Bahasa Indonesia', 'ipa': 'IPA', 'pai': 'PAI', 'ips': 'IPS', 'bing': 'Bahasa Inggris', 'pancasila': 'Pancasila', 'sbp': 'SBP' };
+    var mapelLabels = { 'mtk': 'Matematika', 'bi': 'Bahasa Indonesia', 'ipa': 'IPA', 'pai': 'PAI', 'ips': 'IPS', 'bing': 'Bahasa Inggris', 'pancasila': 'Pancasila', 'sbp': 'SBP', 'inf': 'Informatika', 'pjk': 'PJOK' };
     var mapelLabel = mapelLabels[state.latihanMapel] || '';
 
     if (!state.latihanMapel) {
@@ -6355,6 +6369,8 @@
             '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="bing"' + (state.latihanTopik.bing ? '' : ' disabled') + '>Bahasa Inggris</button>' +
             '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="pancasila"' + (state.latihanTopik.pancasila ? '' : ' disabled') + '>Pancasila</button>' +
             '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="sbp"' + (state.latihanTopik.sbp ? '' : ' disabled') + '>SBP</button>' +
+            '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="inf"' + (state.latihanTopik.inf ? '' : ' disabled') + '>Informatika</button>' +
+            '<button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="pjk"' + (state.latihanTopik.pjk ? '' : ' disabled') + '>PJOK</button>' +
             '<button type="button" class="btn btn-ghost" data-action="latihan-kembali-dashboard">Kembali</button>' +
           '</div>' +
           (state.latihanTopik.bi ? '' : '<p class="result-note">Belum ada soal Bahasa Indonesia.</p>') +
@@ -6364,6 +6380,8 @@
           (state.latihanTopik.bing ? '' : '<p class="result-note">Belum ada soal Bahasa Inggris.</p>') +
           (state.latihanTopik.pancasila ? '' : '<p class="result-note">Belum ada soal Pancasila.</p>') +
           (state.latihanTopik.sbp ? '' : '<p class="result-note">Belum ada soal SBP.</p>') +
+          (state.latihanTopik.inf ? '' : '<p class="result-note">Belum ada soal Informatika.</p>') +
+          (state.latihanTopik.pjk ? '' : '<p class="result-note">Belum ada soal PJOK.</p>') +
         '</div>' +
       '</main>' + tabbarMarkup('latihan');
       focusMain();
@@ -6376,7 +6394,7 @@
           '<div class="page-kicker"><span class="number">F</span><span>' + modeLabel + '</span></div>' +
           '<h1>' + modeLabel + ' — ' + mapelLabel + '</h1>' +
           '<p>Belum ada soal untuk mapel ini.</p>' +
-          '<div class="modal-actions"><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="mtk">Matematika</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="bi">Bahasa Indonesia</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="ipa">IPA</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="pai">PAI</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="ips">IPS</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="bing">Bahasa Inggris</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="pancasila">Pancasila</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="sbp">SBP</button><button type="button" class="btn btn-ghost" data-action="latihan-kembali-dashboard">Kembali</button></div>' +
+          '<div class="modal-actions"><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="mtk">Matematika</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="bi">Bahasa Indonesia</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="ipa">IPA</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="pai">PAI</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="ips">IPS</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="bing">Bahasa Inggris</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="pancasila">Pancasila</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="sbp">SBP</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="inf">Informatika</button><button type="button" class="btn btn-primary" data-action="latihan-pilih-mapel" data-mapel="pjk">PJOK</button><button type="button" class="btn btn-ghost" data-action="latihan-kembali-dashboard">Kembali</button></div>' +
         '</div>' +
       '</main>' + tabbarMarkup('latihan');
       focusMain();
