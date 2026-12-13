@@ -23,9 +23,7 @@ Dokumen utama: [V3-PLAN.md](V3-PLAN.md)
 ## Tautan dan ID
 
 - Frontend yang dibagikan: https://dfhstores-design.github.io/ruang-hitung-app/
-- Backend Apps Script: https://script.google.com/macros/s/AKfycbw6FaGYiLy_kG8Q56EEHGwIEGufCOfrfArKPKtpSCxI5x4Qz-P5EJYGSvUw3QkSOp3J/exec
-- Deployment ID: `AKfycbw6FaGYiLy_kG8Q56EEHGwIEGufCOfrfArKPKtpSCxI5x4Qz-P5EJYGSvUw3QkSOp3J`
-- Script ID: `1yUrSfZHXOGI1XYZRLZ8QAzqvhl4SfVvBe0GstJwMyUx6rIVBx6-TkDl1`
+- Backend Apps Script: (URL backend tidak diterbitkan; gunakan link GitHub Pages)
 - Spreadsheet: https://docs.google.com/spreadsheets/d/1rkEXS5DpVyiXBs64W4vHPF7vhb2kblFn2EIClwcxHU/edit
 - Backup v2: https://docs.google.com/spreadsheets/d/1ZIAzNN52sVsj2KFYxx93F8v0P4kUvcrLaf8_utjIobc/edit
 - Folder Drive: https://drive.google.com/drive/folders/1OCL6yFDDzFf2C2mZh04rCWxXknRiV79h
@@ -36,9 +34,9 @@ Dokumen utama: [V3-PLAN.md](V3-PLAN.md)
 
 | Peran | Cara masuk |
 |---|---|
-| Guru | Kode `GURU-2049` |
-| Siswa default | Nama `Siswa`, PIN `123456` |
-| Orang tua default | Nama anak `Siswa`, PIN orang tua `654321` |
+| Guru | kode guru awal dari pemilik (tidak diterbitkan) |
+| Siswa default | akun siswa awal (kredensial tidak diterbitkan) |
+| Orang tua default | akun orang tua awal (kredensial tidak diterbitkan) |
 
 Guru harus segera mengganti kode guru dan PIN default.
 

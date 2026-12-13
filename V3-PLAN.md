@@ -22,9 +22,7 @@ Dokumen ini adalah sumber status untuk agen berikutnya. Baca bagian **Cara melan
 ## Tautan dan ID
 
 - Frontend live v3.2 (GitHub Pages): https://dfhstores-design.github.io/ruang-hitung-app/
-- Backend Apps Script: https://script.google.com/macros/s/AKfycbw6FaGYiLy_kG8Q56EEHGwIEGufCOfrfArKPKtpSCxI5x4Qz-P5EJYGSvUw3QkSOp3J/exec
-- Deployment ID: `AKfycbw6FaGYiLy_kG8Q56EEHGwIEGufCOfrfArKPKtpSCxI5x4Qz-P5EJYGSvUw3QkSOp3J`
-- Script ID: `1yUrSfZHXOGI1XYZRLZ8QAzqvhl4SfVvBe0GstJwMyUx6rIVBx6-TkDl1`
+- Backend Apps Script: (URL backend tidak diterbitkan; gunakan link GitHub Pages)
 - Spreadsheet: https://docs.google.com/spreadsheets/d/1rkEXS5DpVyiXBs64W4vHPF7vhb2kblFn2EIClwcxHU/edit
 - Backup v2: https://docs.google.com/spreadsheets/d/1ZIAzNN52sVsj2KFYxx93F8v0P4kUvcrLaf8_utjIobc/edit
 - Folder Drive: https://drive.google.com/drive/folders/1OCL6yFDDzFf2C2mZh04rCWxXknRiV79h
@@ -36,9 +34,9 @@ Dokumen ini adalah sumber status untuk agen berikutnya. Baca bagian **Cara melan
 
 | Peran | Cara masuk |
 |---|---|
-| Guru | Kode `GURU-2049` |
-| Siswa default | Nama `Siswa`, PIN `123456` |
-| Orang tua default | Nama anak `Siswa`, PIN orang tua `654321` |
+| Guru | kode guru awal dari pemilik (tidak diterbitkan) |
+| Siswa default | akun siswa awal (kredensial tidak diterbitkan) |
+| Orang tua default | akun orang tua awal (kredensial tidak diterbitkan) |
 
 Guru wajib mengganti kode dan PIN default sebelum dipakai.
 
@@ -131,7 +129,7 @@ Laporan uji yang dibuat self-test (dua Google Sheets, dapat dihapus manual dari 
 
 ### Link aplikasi
 
-- Link resmi aplikasi: `https://script.google.com/macros/s/AKfycbw6FaGYiLy_kG8Q56EEHGwIEGufCOfrfArKPKtpSCxI5x4Qz-P5EJYGSvUw3QkSOp3J/exec`.
+- Link resmi aplikasi: `(URL backend tidak diterbitkan; gunakan link GitHub Pages)`.
 - Uji URL dengan User-Agent Android: HTTP 200, **0 redirect**, akses deployment `ANYONE_ANONYMOUS`. URL `/exec` tidak mengarah ke Google Drive.
 - Tautan yang memang membuka Google Drive adalah link Google Sheets, tautan laporan PDF/Excel, dan folder Drive. Karena itu UI sekarang memisahkan **Bagikan aplikasi** dari **Data kelas** dan memberi catatan bahwa link Google Sheet/laporan bukan link siswa.
 - Panel **Bagikan aplikasi** di Pengaturan guru dan tombol **Bagikan aplikasi** di dashboard menyalin atau membagikan link `/exec`, bukan `window.location.href`.
@@ -165,7 +163,7 @@ Laporan uji yang dibuat self-test (dua Google Sheets, dapat dihapus manual dari 
 - Solusi permanen: frontend statis di domain sendiri, backend Apps Script lewat `doPost` JSON.
 - Tambahan backend: `doPost` dengan whitelist 30 aksi (login, dashboard, attempt, siswa, paket, soal, laporan, kuis langsung).
 - File frontend: `standalone/index.html`. Fungsi `api()` memakai `fetch(APP_URL, {method:'POST', body: JSON.stringify({action, args})})`, bukan `google.script.run`.
-- Uji cross-origin dari `http://127.0.0.1:8767` ke `/exec`: HTTP 200, JSON terbaca, login `Siswa`/`123456`, dashboard tampil, logout kembali ke login, tanpa error console.
+- Uji cross-origin dari `http://127.0.0.1:8767` ke `/exec`: HTTP 200, JSON terbaca, login akun tes, dashboard tampil, logout kembali ke login, tanpa error console.
 - Hosting gratis: Netlify Drop, GitHub Pages, Cloudflare Pages, atau Vercel. Bagikan URL hosting, bukan `/exec`.
 
 ### Temuan 2: login/logout/tambah-edit tidak otomatis

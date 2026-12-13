@@ -4065,6 +4065,11 @@
   .mapel-chip { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
   .chip-lanjut { background: var(--accent-soft); color: var(--accent); }
   .chip-mulai { background: var(--surface-2); color: var(--ink-muted); }
+  /* Fase 1: skeleton kartu mapel Beranda saat topik dimuat (belum ada cache) */
+  .mapel-card.is-skeleton { cursor: default; }
+  .mapel-skeleton-bar { display: block; height: 10px; width: 72px; border-radius: 999px; background: var(--surface-2); margin-top: 6px; animation: mapel-skeleton-pulse 1.2s ease-in-out infinite; }
+  @keyframes mapel-skeleton-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .mapel-skeleton-bar { animation: none; } }
   .profile-identity { display: flex; gap: 12px; align-items: center; }
   .profile-name { font-size: 14.5px; font-weight: 700; }
   .profile-sub { font-size: 12px; color: var(--ink-muted); }
@@ -4186,6 +4191,12 @@
   // Nilai lama THEME_KEY ('dark'/'light') tetap dibaca sebagai preferensi eksplisit.
   const THEME_PREF_KEY = 'ruang_hitung_theme_pref';
   const FONT_SCALE_KEY = 'ruang_hitung_font_scale'; // 'small' | 'normal' | 'large'
+  // Fase 1 (14 Des 2026): topik semua mapel dalam satu panggilan + cache lokal.
+  // Kunci ber-versi: naikkan versi bila bentuk data topik berubah.
+  const LATIHAN_MAPEL_CODES = ['mtk', 'bi', 'ipa', 'pai', 'ips', 'bing', 'pancasila', 'sbp', 'inf', 'pjk'];
+  const LATIHAN_TOPIK_CACHE_KEY = 'ruang_belajar_latihan_topik_v1';
+  const LATIHAN_TOPIK_TTL_MS = 30 * 60 * 1000; // tampil dari cache maks. 30 mnt tanpa segarkan
+  const LATIHAN_TOPIK_RETRY_MS = 60 * 1000; // jeda minimum antar percobaan muat topik
 
   const storage = {
     get: function (key) {
@@ -4226,6 +4237,10 @@
     latihanMapel: null,
     latihanTopik: null,
     latihanTopikLoading: false,
+    latihanTopikCachedAt: 0,
+    latihanTopikLastTry: 0,
+    latihanTimerId: null,
+    liveCreating: false,
     tkaGabunganMtk: null,
     latihanFilter: 'semua',
     latihanSearch: '',
@@ -4409,6 +4424,133 @@
         delete button.dataset.originalLabel;
       }
     }
+  }
+
+
+  // --- Fase 1: muat topik semua mapel (satu panggilan + cache + fallback) ---
+  // Bentuk respons yang diasumsikan dari backend:
+  //   latihanGetTopikSemua(token) -> { ok: true, cachedAt: <...>,
+  //     topik: { <mapel>: { bab: [...], mode: [...] }, ... } }
+  // Nilai per mapel = bentuk yang sama seperti respons latihanGetTopik(mapel).
+  // Toleransi: endpoint gagal / ok:false / bentuk beda / tidak ada mapel valid
+  // -> fallback ke cara lama per-mapel (10x latihanGetTopik paralel).
+  function emptyLatihanTopik() {
+    var out = {};
+    LATIHAN_MAPEL_CODES.forEach(function (code) { out[code] = null; });
+    return out;
+  }
+
+  function normalizeLatihanTopik(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    var out = {};
+    var any = false;
+    LATIHAN_MAPEL_CODES.forEach(function (code) {
+      var value = raw[code];
+      var valid = !!(value && typeof value === 'object' && !Array.isArray(value)
+        && Array.isArray(value.bab) && Array.isArray(value.mode));
+      out[code] = valid ? value : null;
+      if (valid) any = true;
+    });
+    return any ? out : null;
+  }
+
+  function readLatihanTopikCache() {
+    try {
+      var raw = local.get(LATIHAN_TOPIK_CACHE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      var topik = normalizeLatihanTopik(parsed && parsed.topik);
+      var savedAt = Number(parsed && parsed.savedAt) || 0;
+      if (!topik || !savedAt) {
+        local.remove(LATIHAN_TOPIK_CACHE_KEY);
+        return null;
+      }
+      return { topik: topik, savedAt: savedAt };
+    } catch (error) {
+      local.remove(LATIHAN_TOPIK_CACHE_KEY);
+      return null;
+    }
+  }
+
+  function writeLatihanTopikCache(topik) {
+    var savedAt = Date.now();
+    state.latihanTopikCachedAt = savedAt;
+    try {
+      local.set(LATIHAN_TOPIK_CACHE_KEY, JSON.stringify({ savedAt: savedAt, topik: topik }));
+    } catch (error) { /* cache penuh/ditolak: abaikan, data tetap di state */ }
+  }
+
+  function applyLatihanTopik(topik, savedAt) {
+    var changed = JSON.stringify(state.latihanTopik) !== JSON.stringify(topik);
+    state.latihanTopik = topik;
+    if (savedAt) state.latihanTopikCachedAt = savedAt;
+    return changed;
+  }
+
+  function fetchLatihanTopikPerMapel() {
+    return Promise.all(LATIHAN_MAPEL_CODES.map(function (code) {
+      return api('latihanGetTopik', state.token, code).catch(function () { return null; });
+    })).then(function (results) {
+      var raw = {};
+      LATIHAN_MAPEL_CODES.forEach(function (code, i) { raw[code] = results[i]; });
+      return normalizeLatihanTopik(raw);
+    });
+  }
+
+  function fetchLatihanTopik() {
+    return api('latihanGetTopikSemua', state.token).then(function (res) {
+      var candidate = res && (res.topik || (res.data && res.data.topik));
+      var normalized = (res && res.ok === false) ? null : normalizeLatihanTopik(candidate);
+      if (normalized) return normalized;
+      return fetchLatihanTopikPerMapel();
+    }).catch(function (error) {
+      // Sesi berakhir bukan urusan fallback: jangan tembak 10 panggilan lagi.
+      if (error && /sesi/i.test(error.message || '')) throw error;
+      return fetchLatihanTopikPerMapel();
+    });
+  }
+
+  // Stale-while-revalidate: cache ditampilkan dulu (sinkron, sebelum render
+  // selesai), penyegaran jalan di latar hanya bila cache melewati TTL.
+  // Render ulang hanya bila data benar-benar berubah.
+  function ensureLatihanTopik() {
+    if (!state.token || state.latihanTopikLoading) return;
+    var now = Date.now();
+    if (!state.latihanTopik) {
+      var cached = readLatihanTopikCache();
+      if (cached) applyLatihanTopik(cached.topik, cached.savedAt);
+    }
+    if (state.latihanTopik && state.latihanTopikCachedAt
+      && now - state.latihanTopikCachedAt < LATIHAN_TOPIK_TTL_MS) return;
+    if (state.latihanTopikLastTry && now - state.latihanTopikLastTry < LATIHAN_TOPIK_RETRY_MS) return;
+    state.latihanTopikLoading = true;
+    state.latihanTopikLastTry = now;
+    var rerenderIfNeeded = function (changed) {
+      if (changed && (state.view === 'dashboard' || state.view === 'latihan-mode'
+        || state.view === 'latihan-topik')) render();
+    };
+    fetchLatihanTopik().then(function (topik) {
+      state.latihanTopikLoading = false;
+      if (!topik) {
+        // Semua jalur gagal: pertahankan data lama bila ada; bila belum ada
+        // sama sekali, tampilkan keadaan kosong seperti perilaku lama.
+        // Hasil kosong TIDAK ditulis ke cache agar tidak mengunci 30 menit.
+        if (!state.latihanTopik) {
+          state.latihanTopik = emptyLatihanTopik();
+          rerenderIfNeeded(true);
+        }
+        return;
+      }
+      var changed = applyLatihanTopik(topik, Date.now());
+      writeLatihanTopikCache(topik);
+      rerenderIfNeeded(changed);
+    }).catch(function () {
+      state.latihanTopikLoading = false;
+      if (!state.latihanTopik) {
+        state.latihanTopik = emptyLatihanTopik();
+        rerenderIfNeeded(true);
+      }
+    });
   }
 
   function focusMain() {
@@ -4654,30 +4796,9 @@
     const quizPkg = findPackage('quiz:live');
     const attempts = data.attempts || [];
 
-    // Load topik latar belakang if needed
-    if (!state.latihanTopik && !state.latihanTopikLoading) {
-      state.latihanTopikLoading = true;
-      Promise.all([
-        api('latihanGetTopik', state.token, 'mtk').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'bi').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'ipa').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'pai').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'ips').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'bing').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'pancasila').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'sbp').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'inf').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'pjk').catch(function () { return null; })
-      ]).then(function (results) {
-        state.latihanTopik = { mtk: results[0], bi: results[1], ipa: results[2], pai: results[3], ips: results[4], bing: results[5], pancasila: results[6], sbp: results[7], inf: results[8], pjk: results[9] };
-        state.latihanTopikLoading = false;
-        if (state.view === 'dashboard') render();
-      }).catch(function () {
-        state.latihanTopik = { mtk: null, bi: null, ipa: null, pai: null, ips: null, bing: null, pancasila: null, sbp: null, inf: null, pjk: null };
-        state.latihanTopikLoading = false;
-        if (state.view === 'dashboard') render();
-      });
-    }
+    // Fase 1: topik semua mapel satu panggilan (latihanGetTopikSemua) +
+    // cache localStorage; cache tampil dulu, segarkan di latar bila basi.
+    ensureLatihanTopik();
 
     // Header sapaan
     const firstName = (data.studentName || '').split(' ')[0];
@@ -4887,7 +5008,17 @@
       { code: 'pjk', name: 'PJOK', tile: '#FEF3C7', ink: '#92400E' },
       { code: 'sunda', name: 'B. Sunda', tile: '#FFEDD5', ink: '#8B5E3C' }
     ];
-    return '<div class="mapel-grid">' + mapels.map(function (m) {
+    // Fase 1: belum ada topik sama sekali (cache pun tidak) -> skeleton,
+    // bukan label "belum dimulai" yang menyesatkan selama memuat.
+    const topikLoading = !state.latihanTopik;
+    return '<div class="mapel-grid"' + (topikLoading ? ' aria-busy="true" aria-label="Memuat mata pelajaran"' : '') + '>' + mapels.map(function (m) {
+      if (topikLoading) {
+        return '<div class="mapel-card is-skeleton" aria-hidden="true">' +
+          '<div class="mapel-icon" style="background:' + m.tile + ';color:' + m.ink + '">' + getMapelIcon(m.code) + '</div>' +
+          '<div class="mapel-info"><strong>' + m.name + '</strong><span class="mapel-skeleton-bar"></span></div>' +
+          '<span class="mapel-chip chip-mulai">Memuat…</span>' +
+        '</div>';
+      }
       const topik = state.latihanTopik ? state.latihanTopik[m.code] : null;
       const hasTopik = !!topik;
       const babCount = topik && topik.bab ? topik.bab.length : 0;
@@ -5537,14 +5668,68 @@
     if (input) input.focus();
   }
 
+  // Fase 1: klik menu Kuis Langsung TIDAK langsung membuat lobby.
+  // Sesi baru dibuat setelah tombol "Buat sesi kuis" di dialog setup ini.
+  function openLiveHostSetup() {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'modal';
+    dialog.innerHTML = '<div class="modal-inner"><h2>Kuis langsung</h2>'
+      + '<p>Sesi kuis belum dibuat. Setelah kamu menekan <strong>Buat sesi kuis</strong>, '
+      + 'aplikasi membuat kode 6 karakter yang dibagikan ke peserta untuk bergabung. '
+      + 'Kuis baru dimulai dari lobby setelah peserta masuk.</p>'
+      + '<div class="alert alert-error" id="live-create-error" role="alert" hidden></div>'
+      + '<div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Batal</button>'
+      + '<button type="button" class="btn btn-primary" id="live-create-btn">Buat sesi kuis</button></div></div>';
+    document.body.appendChild(dialog);
+    dialog.addEventListener('click', function (event) { if (event.target === dialog) closeDialog(dialog); });
+    dialog.addEventListener('cancel', function () { dialog.remove(); });
+    const createButton = $('#live-create-btn', dialog);
+    if (createButton) {
+      createButton.addEventListener('click', function () {
+        if (state.liveCreating) return;
+        state.liveCreating = true;
+        const errorBox = $('#live-create-error', dialog);
+        if (errorBox) { errorBox.hidden = true; errorBox.textContent = ''; }
+        setButtonBusy(createButton, true, 'Membuat sesi...');
+        api('createLiveSession', state.token, 'quiz:live').then(function (live) {
+          state.liveCreating = false;
+          closeDialog(dialog);
+          state.live = live;
+          state.view = 'live-host';
+          render();
+          startLivePolling();
+          startLiveClock();
+        }).catch(function (error) {
+          state.liveCreating = false;
+          setButtonBusy(createButton, false);
+          if (errorBox) {
+            errorBox.textContent = error.message || 'Sesi kuis belum bisa dibuat. Coba lagi.';
+            errorBox.hidden = false;
+          } else {
+            showToast(error.message, 'error');
+          }
+        });
+      });
+    }
+    dialog.showModal();
+    if (createButton) createButton.focus();
+  }
+
   function startLiveHost() {
-    api('createLiveSession', state.token, 'quiz:live').then(function (live) {
-      state.live = live;
-      state.view = 'live-host';
-      render();
-      startLivePolling();
-      startLiveClock();
-    }).catch(function (error) { showToast(error.message, 'error'); });
+    openLiveHostSetup();
+  }
+
+  // Fase 1: server mungkin tidak mengirim answerCounts (dan field turunan
+  // lain) saat soal aktif. Normalisasi field yang dipakai UI agar render
+  // host/siswa tetap jalan tanpa field itu; answerCounts sengaja dibiarkan
+  // apa adanya (null = tidak ditampilkan per opsi).
+  function normalizeLiveState(live) {
+    if (!live || typeof live !== 'object') return live;
+    if (!Array.isArray(live.participants)) live.participants = [];
+    if (!Array.isArray(live.leaderboard)) live.leaderboard = [];
+    if (live.participantCount == null) live.participantCount = live.participants.length;
+    if (live.answeredCount == null) live.answeredCount = 0;
+    return live;
   }
 
   function liveLeaderboardMarkup(leaderboard) {
@@ -5559,15 +5744,15 @@
   }
 
   function renderLiveHost() {
-    const live = state.live;
+    const live = normalizeLiveState(state.live);
     if (!live) { state.view = 'dashboard'; return renderDashboard(); }
     const q = live.question;
     let body = '';
     if (live.status === 'lobby') {
       body = '<div class="panel live-panel"><div class="page-kicker"><span class="number">Lobby</span></div><h1>Kode kuis</h1><div class="live-code">' + esc(live.code) + '</div><p class="panel-note">Bagikan kode ini. Peserta yang sudah bergabung: ' + live.participantCount + '.</p><div class="live-participants">' + (live.participants.length ? live.participants.map(function (p) { return '<span>' + esc(p.name) + '</span>'; }).join('') : '<span>Menunggu peserta...</span>') + '</div><button type="button" class="btn btn-primary" data-action="live-start"' + (live.participantCount ? '' : ' disabled') + '>Mulai kuis</button> <button type="button" class="btn btn-ghost btn-small" data-action="live-close">Batal</button></div>';
     } else if (live.status === 'question' || live.status === 'reveal') {
-      const counts = live.answerCounts || [0, 0, 0, 0];
-      body = '<div class="panel live-panel"><div class="live-topline"><span>Soal ' + (live.currentIndex + 1) + ' dari ' + live.totalQuestions + '</span>' + (live.status === 'question' ? liveTimerMarkup() : '<span class="status-text is-open">Jawaban dibuka</span>') + '</div><h1>' + esc(q ? q.question : '') + '</h1><p class="panel-note">' + esc(q ? q.topicName : '') + '</p><div class="live-options">' + (q ? q.options.map(function (option, i) { return '<div class="live-option' + (live.status === 'reveal' && i === q.correctIndex ? ' is-correct' : '') + '"><span>' + String.fromCharCode(65 + i) + '</span><strong>' + esc(option) + '</strong><em>' + (counts[i] || 0) + ' jawaban</em></div>'; }).join('') : '') + '</div>' + (live.status === 'reveal' && q ? '<div class="solution"><strong>Pembahasan</strong>' + textBlock(q.solution) + '</div>' : '') + '<div class="live-actions">' + (live.status === 'question' ? '<button type="button" class="btn btn-primary" data-action="live-reveal">Tampilkan jawaban</button><button type="button" class="btn btn-ghost btn-small" data-action="live-end">Akhiri kuis</button>' : '<button type="button" class="btn btn-primary" data-action="live-next">' + (live.currentIndex + 1 >= live.totalQuestions ? 'Selesai' : 'Soal berikutnya') + '</button>') + '</div><div class="section-block"><div class="section-title-row"><h2>Leaderboard</h2><p>' + live.answeredCount + ' jawaban masuk</p></div>' + liveLeaderboardMarkup(live.leaderboard) + '</div></div>';
+      const counts = Array.isArray(live.answerCounts) ? live.answerCounts : null;
+      body = '<div class="panel live-panel"><div class="live-topline"><span>Soal ' + (live.currentIndex + 1) + ' dari ' + live.totalQuestions + '</span>' + (live.status === 'question' ? liveTimerMarkup() : '<span class="status-text is-open">Jawaban dibuka</span>') + '</div><h1>' + esc(q ? q.question : '') + '</h1><p class="panel-note">' + esc(q ? q.topicName : '') + '</p><div class="live-options">' + (q ? (q.options || []).map(function (option, i) { return '<div class="live-option' + (live.status === 'reveal' && i === q.correctIndex ? ' is-correct' : '') + '"><span>' + String.fromCharCode(65 + i) + '</span><strong>' + esc(option) + '</strong>' + (counts ? '<em>' + (counts[i] || 0) + ' jawaban</em>' : '') + '</div>'; }).join('') : '') + '</div>' + (live.status === 'reveal' && q ? '<div class="solution"><strong>Pembahasan</strong>' + textBlock(q.solution) + '</div>' : '') + '<div class="live-actions">' + (live.status === 'question' ? '<button type="button" class="btn btn-primary" data-action="live-reveal">Tampilkan jawaban</button><button type="button" class="btn btn-ghost btn-small" data-action="live-end">Akhiri kuis</button>' : '<button type="button" class="btn btn-primary" data-action="live-next">' + (live.currentIndex + 1 >= live.totalQuestions ? 'Selesai' : 'Soal berikutnya') + '</button>') + '</div><div class="section-block"><div class="section-title-row"><h2>Leaderboard</h2><p>' + live.answeredCount + ' jawaban masuk</p></div>' + liveLeaderboardMarkup(live.leaderboard) + '</div></div>';
     } else {
       body = '<div class="panel live-panel"><div class="page-kicker"><span class="number">Selesai</span></div><h1>Kuis selesai.</h1><p class="panel-note">Terima kasih sudah bermain.</p><div class="section-title-row"><h2>Leaderboard akhir</h2></div>' + liveLeaderboardMarkup(live.leaderboard) + '<button type="button" class="btn btn-primary" data-action="live-close">Kembali ke monitoring</button></div>';
     }
@@ -5577,7 +5762,7 @@
   }
 
   function renderLiveStudent() {
-    const live = state.live;
+    const live = normalizeLiveState(state.live);
     if (!live) { state.view = 'dashboard'; return renderDashboard(); }
     const q = live.question;
     let body = '';
@@ -5586,7 +5771,9 @@
     } else if (live.status === 'question' || live.status === 'reveal') {
       const own = live.ownAnswer;
       const selected = own ? own.selectedIndex : null;
-      body = '<div class="panel live-panel"><div class="live-topline"><span>Soal ' + (live.currentIndex + 1) + ' dari ' + live.totalQuestions + '</span>' + (live.status === 'question' ? liveTimerMarkup() : '<span class="status-text is-open">Jawaban dibuka</span>') + '</div><h1>' + esc(q ? q.question : '') + '</h1><p class="panel-note">' + esc(q ? q.topicName : '') + '</p><div class="live-options">' + (q ? q.options.map(function (option, i) { const isSelected = selected === i; const isCorrect = live.status === 'reveal' && q.correctIndex === i; const isWrong = live.status === 'reveal' && isSelected && !isCorrect; return '<button type="button" class="live-option live-answer' + (isSelected ? ' is-selected' : '') + (isCorrect ? ' is-correct' : '') + (isWrong ? ' is-selected-wrong' : '') + '" data-action="live-answer" data-index="' + i + '"' + (own || live.status !== 'question' ? ' disabled' : '') + '><span>' + String.fromCharCode(65 + i) + '</span><strong>' + esc(option) + '</strong></button>'; }).join('') : '') + '</div>' + (own ? '<p class="status-text is-open">Jawaban terkirim. Tunggu guru membuka jawaban.</p>' : (live.status === 'question' ? '<p class="panel-note">Pilih satu jawaban sebelum waktu habis.</p>' : '')) + (live.status === 'reveal' && q ? '<div class="solution"><strong>Pembahasan</strong>' + textBlock(q.solution) + '</div>' + '<p class="status-text ' + (own && own.isCorrect ? 'is-open' : 'is-waiting') + '">' + (own ? (own.isCorrect ? 'Jawabanmu benar.' : 'Jawabanmu belum tepat.') : 'Kamu tidak menjawab.') + '</p>' : '') + '<div class="section-block"><div class="section-title-row"><h2>Leaderboard</h2><p>' + live.participantCount + ' peserta</p></div>' + liveLeaderboardMarkup(live.leaderboard) + '</div><button type="button" class="btn btn-ghost btn-small" data-action="live-close">Keluar</button></div>';
+      const ownCorrect = !!(live.status === 'reveal' && own && q && (typeof own.isCorrect === 'boolean'
+        ? own.isCorrect : own.selectedIndex === q.correctIndex));
+      body = '<div class="panel live-panel"><div class="live-topline"><span>Soal ' + (live.currentIndex + 1) + ' dari ' + live.totalQuestions + '</span>' + (live.status === 'question' ? liveTimerMarkup() : '<span class="status-text is-open">Jawaban dibuka</span>') + '</div><h1>' + esc(q ? q.question : '') + '</h1><p class="panel-note">' + esc(q ? q.topicName : '') + '</p><div class="live-options">' + (q ? (q.options || []).map(function (option, i) { const isSelected = selected === i; const isCorrect = live.status === 'reveal' && q.correctIndex === i; const isWrong = live.status === 'reveal' && isSelected && !isCorrect; return '<button type="button" class="live-option live-answer' + (isSelected ? ' is-selected' : '') + (isCorrect ? ' is-correct' : '') + (isWrong ? ' is-selected-wrong' : '') + '" data-action="live-answer" data-index="' + i + '"' + (own || live.status !== 'question' ? ' disabled' : '') + '><span>' + String.fromCharCode(65 + i) + '</span><strong>' + esc(option) + '</strong></button>'; }).join('') : '') + '</div>' + (own ? '<p class="status-text is-open">Jawaban terkirim. Tunggu guru membuka jawaban.</p>' : (live.status === 'question' ? '<p class="panel-note">Pilih satu jawaban sebelum waktu habis.</p>' : '')) + (live.status === 'reveal' && q ? '<div class="solution"><strong>Pembahasan</strong>' + textBlock(q.solution) + '</div>' + '<p class="status-text ' + (own && ownCorrect ? 'is-open' : 'is-waiting') + '">' + (own ? (ownCorrect ? 'Jawabanmu benar.' : 'Jawabanmu belum tepat.') : 'Kamu tidak menjawab.') + '</p>' : '') + '<div class="section-block"><div class="section-title-row"><h2>Leaderboard</h2><p>' + live.participantCount + ' peserta</p></div>' + liveLeaderboardMarkup(live.leaderboard) + '</div><button type="button" class="btn btn-ghost btn-small" data-action="live-close">Keluar</button></div>';
     } else {
       body = '<div class="panel live-panel"><div class="page-kicker"><span class="number">Selesai</span></div><h1>Kuis selesai.</h1><div class="section-title-row"><h2>Leaderboard akhir</h2></div>' + liveLeaderboardMarkup(live.leaderboard) + '<button type="button" class="btn btn-primary" data-action="live-close">Kembali ke ruang belajar</button></div>';
     }
@@ -6212,31 +6399,18 @@
   }
 
   function renderLatihanMode() {
+    // Fase 1: jalur yang sama dengan Beranda (satu panggilan + cache).
+    ensureLatihanTopik();
     if (!state.latihanTopik) {
       app.innerHTML = '<main id="main" tabindex="-1" class="app-shell narrow">' +
         topbarMarkup() +
-        '<div class="section-block">' +
+        '<div class="section-block" aria-busy="true">' +
           '<div class="page-kicker"><span class="number">F</span><span>Latihan v2</span></div>' +
           '<h1>Latihan v2</h1>' +
-          '<p>Memuat daftar soal...</p>' +
+          '<p>Memuat daftar soal…</p>' +
         '</div>' +
       '</main>' + tabbarMarkup('latihan');
       focusMain();
-      Promise.all([
-        api('latihanGetTopik', state.token, 'mtk').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'bi').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'ipa').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'pai').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'ips').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'bing').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'pancasila').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'sbp').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'inf').catch(function () { return null; }),
-        api('latihanGetTopik', state.token, 'pjk').catch(function () { return null; })
-      ]).then(function (results) {
-        state.latihanTopik = { mtk: results[0], bi: results[1], ipa: results[2], pai: results[3], ips: results[4], bing: results[5], pancasila: results[6], sbp: results[7], inf: results[8], pjk: results[9] };
-        render();
-      });
       return;
     }
 
@@ -6343,7 +6517,7 @@
       '</div>' +
       '<div class="latihan-mode-grid">' + cardsMarkup + '</div>' +
       '<p class="result-note" id="latihan-filter-empty" hidden>Tidak ada mode yang cocok dengan pencarian atau filter.</p>' +
-      '<p class="result-note">Soal latihan tidak menggunakan timer. Pembahasan terbuka setelah kamu mengumpulkan semua jawaban.</p>' +
+      '<p class="result-note">Latihan Biasa dan Persiapan PH tanpa timer. UTS/UAS dapat memakai batas waktu — sisa waktu tampil saat sesi berjalan. Pembahasan terbuka setelah kamu mengumpulkan semua jawaban.</p>' +
     '</main>' + tabbarMarkup('latihan');
     focusMain();
     // Filter client-side (tanpa render ulang) agar fokus kolom cari tidak hilang saat mengetik.
@@ -6547,6 +6721,45 @@
     focusMain();
   }
 
+
+  // --- Fase 1: timer latihan (UTS/UAS) ---
+  // Hanya aktif bila respons paket mengirim durasiMenit > 0. Timer latihan
+  // terpisah dari state.timerEnd (TKA/quiz lama) agar tidak saling menimpa.
+  function latihanRemainingSeconds() {
+    if (!state.latihan || !state.latihan.timerEnd) return 0;
+    return Math.max(0, Math.floor((state.latihan.timerEnd - Date.now()) / 1000));
+  }
+
+  function stopLatihanTimer() {
+    if (state.latihanTimerId) {
+      window.clearInterval(state.latihanTimerId);
+      state.latihanTimerId = null;
+    }
+  }
+
+  function updateLatihanTimerDisplay() {
+    const timer = document.getElementById('latihan-timer');
+    const value = document.getElementById('latihan-timer-value');
+    if (!timer || !value) return;
+    const left = latihanRemainingSeconds();
+    value.textContent = formatClock(left);
+    timer.classList.toggle('is-urgent', left <= 300);
+    timer.setAttribute('aria-label', 'Sisa waktu ' + formatClock(left)
+      + (left <= 300 ? ', waktu hampir habis' : ''));
+  }
+
+  function startLatihanTimer() {
+    if (!state.latihan || !state.latihan.timerEnd) return;
+    if (state.latihanTimerId) return;
+    state.latihanTimerId = window.setInterval(function () {
+      updateLatihanTimerDisplay();
+      if (latihanRemainingSeconds() <= 0) {
+        stopLatihanTimer();
+        submitLatihan('timeout');
+      }
+    }, 1000);
+  }
+
   function renderLatihan() {
     if (!state.latihan) {
       state.view = 'dashboard';
@@ -6647,7 +6860,9 @@
           '<div class="quiz-top-row">' +
             '<button type="button" class="quiz-back" data-action="latihan-kembali-dashboard" aria-label="Kembali">←</button>' +
             '<div class="quiz-title">' + esc(mapelLabel) + (question.bab ? ' · ' + esc(question.bab) : '') + '</div>' +
-            '<div class="quiz-chip">Tanpa batas waktu</div>' +
+            (latihan.timerEnd
+              ? '<div class="timer" id="latihan-timer" role="timer" aria-live="off"><span class="timer-note">Sisa</span><span id="latihan-timer-value">' + formatClock(latihanRemainingSeconds()) + '</span></div>'
+              : '<div class="quiz-chip">Tanpa batas waktu</div>') +
           '</div>' +
           '<div class="quiz-progress-row"><span>Soal ' + (index + 1) + ' dari ' + questions.length + '</span><span>' + progress + '%</span></div>' +
           '<div class="progress-track" role="progressbar" aria-label="Soal terjawab" aria-valuemin="0" aria-valuemax="' + questions.length + '" aria-valuenow="' + answeredCount + '"><span style="width:' + progress + '%"></span></div>' +
@@ -6670,6 +6885,8 @@
       '<dialog class="modal" id="question-dialog" aria-labelledby="map-title"><div class="modal-inner"><h2 id="map-title">Daftar soal</h2><p>Soal yang sudah dijawab ditandai. Pilih nomor untuk berpindah.</p><div class="question-map">' + mapButtons + '</div><div class="map-legend"><span><i class="answered"></i>Sudah dijawab</span><span><i></i>Belum dijawab</span><span><i class="ragu"></i>Ragu-ragu</span></div><div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="latihan-tutup-peta">Tutup</button><button type="button" class="btn btn-primary" data-action="latihan-kumpul">Kumpulkan</button></div></div></dialog>' +
     '</main>';
 
+    startLatihanTimer();
+    updateLatihanTimerDisplay();
     focusMain();
   }
 
@@ -6738,6 +6955,8 @@
           render();
           return;
         }
+        stopLatihanTimer();
+        var durasiMenit = Number(res.durasiMenit) || 0;
         state.latihan = {
           attemptId: res.attemptId,
           mapel: res.mapel,
@@ -6750,7 +6969,9 @@
           answers: {},
           ragu: {},
           index: 0,
-          kurang: !!res.kurang
+          kurang: !!res.kurang,
+          durasiMenit: durasiMenit,
+          timerEnd: durasiMenit > 0 ? Date.now() + durasiMenit * 60000 : 0
         };
         state.view = 'latihan';
         render();
@@ -6811,6 +7032,7 @@
             modeAsal: state.latihan.modeAsal || '',
             attemptId: state.latihan.attemptId
           };
+          stopLatihanTimer();
           state.latihan = null;
           state.latihanSubmitError = '';
           state.view = 'latihan-hasil';
@@ -6924,6 +7146,8 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
           render();
           return;
         }
+        stopLatihanTimer();
+        var durasiMenit = Number(res.durasiMenit) || 0;
         state.latihan = {
           attemptId: res.attemptId,
           mapel: res.mapel,
@@ -6937,7 +7161,9 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
           answers: {},
           ragu: {},
           index: 0,
-          kurang: !!res.kurang
+          kurang: !!res.kurang,
+          durasiMenit: durasiMenit,
+          timerEnd: durasiMenit > 0 ? Date.now() + durasiMenit * 60000 : 0
         };
         state.latihanHasil = null;
         state.latihanFollowUpError = '';
@@ -7332,6 +7558,11 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     state.latihanMode = null;
     state.latihanMapel = null;
     state.latihanTopik = null;
+    state.latihanTopikLoading = false;
+    state.latihanTopikCachedAt = 0;
+    state.latihanTopikLastTry = 0;
+    stopLatihanTimer();
+    state.liveCreating = false;
     state.tkaGabunganMtk = null;
     state.latihanBabDipilih = [];
     state.latihanSubbabDipilih = '';
@@ -7506,7 +7737,11 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
 
   function maybeScheduleReturn_(questionId, response) {
     if (state.attemptMode !== 'practice') return;
-    if (!response || response.isCorrect !== false || response.isFirstAnswer !== true) return;
+    // Fase 1 (feedback ditunda): UI TIDAK membaca benar/salah dari respons
+    // simpan jawaban. Soal hanya diulang bila server secara eksplisit
+    // meminta lewat flag netral `ulangi: true` (tanpa mengungkap kunci).
+    // Tanpa flag itu tidak ada pengulangan — dan tidak ada kebocoran kunci.
+    if (!response || response.ulangi !== true) return;
     if (state.repeatedIds[questionId]) return; // maks 1x per soal per sesi
     if (state.returnQueue[questionId]) return;
 
@@ -7532,7 +7767,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     state.returnQueue[questionId] = true;
     if (!state.repeatNoticeShown) {
       state.repeatNoticeShown = true;
-      showToast('Soal yang belum tepat akan diulang sekali lagi nanti. Skor dihitung dari jawaban pertama.', 'info');
+      showToast('Satu soal akan diulang sekali lagi nanti. Skor dihitung dari jawaban pertama.', 'info');
     }
   }
 
@@ -8873,10 +9108,12 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
           danger: true
         }).then(function (confirmed) {
           if (!confirmed) return;
+          stopLatihanTimer();
           state.view = 'dashboard';
           render();
         });
       } else {
+        stopLatihanTimer();
         state.view = 'dashboard';
         render();
       }
@@ -9198,9 +9435,17 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
   });
 
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && state.view === 'quiz' && state.attemptMode === 'exam') {
+    if (document.visibilityState !== 'visible') return;
+    if (state.view === 'quiz' && state.attemptMode === 'exam') {
       updateTimerDisplay();
       if (remainingSeconds() <= 0) autoSubmit();
+    }
+    if (state.view === 'latihan' && state.latihan && state.latihan.timerEnd) {
+      updateLatihanTimerDisplay();
+      if (latihanRemainingSeconds() <= 0) {
+        stopLatihanTimer();
+        submitLatihan('timeout');
+      }
     }
   });
 
