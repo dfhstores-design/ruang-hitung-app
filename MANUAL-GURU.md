@@ -12,7 +12,7 @@ Monitoring satu kelas: siswa, bank soal, paket latihan/ujian, kuis langsung, dan
 2. Pilih tab **Guru**.
 3. Isi **Kode guru**, lalu ketuk **Masuk ke ruang guru**.
 
-Kode guru awal adalah `GURU-2049`. Segera ganti di menu Pengaturan (lihat §10), dan jangan bagikan kepada siswa — kode ini membuka seluruh data siswa, bank soal, dan pengaturan.
+Kode guru awal diberikan oleh pemilik kelas. Segera ganti di menu Pengaturan (lihat §10), dan jangan bagikan kepada siswa — kode ini membuka seluruh data siswa, bank soal, dan pengaturan.
 
 ![Halaman masuk, tab Guru](images/guru-login.svg)
 

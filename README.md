@@ -12,7 +12,7 @@ Link ini disajikan dari GitHub Pages, bukan dari domain Google, sehingga tidak m
 
 **Link Apps Script `/exec` (backend):**
 
-https://script.google.com/macros/s/AKfycbw6FaGYiLy_kG8Q56EEHGwIEGufCOfrfArKPKtpSCxI5x4Qz-P5EJYGSvUw3QkSOp3J/exec
+(URL backend tidak diterbitkan; gunakan link GitHub Pages)
 
 > Link `/exec` tetap berfungsi, tetapi dapat menampilkan pemilih akun Google dan mengarah ke Drive bila browser sedang login ke beberapa akun. Gunakan link GitHub Pages untuk dibagikan.
 
@@ -22,15 +22,9 @@ Ruang Hitung gratis, tanpa iklan, dan dibuat oleh Andri (Andriono Hernandy). Kal
 
 https://sociabuzz.com/andri_ndi/tribe
 
-## Login awal
+## Login
 
-| Peran | Cara masuk |
-|---|---|
-| Guru | Kode `GURU-2049` |
-| Siswa | Nama `Siswa`, PIN `123456` |
-| Orang tua | Nama anak `Siswa`, PIN orang tua `654321` |
-
-Guru wajib mengganti kode guru dan PIN default segera setelah pertama kali masuk.
+Akun dibuat oleh guru/pemilik kelas. Nama pengguna dan kata sandi awal diberikan langsung oleh guru — tidak diterbitkan di repositori ini. Ganti kata sandi awal segera setelah pertama kali masuk.
 
 ## Manual per peran
 
@@ -72,28 +66,14 @@ Lembar data:
 
 ## Struktur proyek
 
-- `Code.gs`: backend Apps Script.
-- `Index.html`: antarmuka (dipakai di `/exec`).
-- `standalone/index.html`: antarmuka versi GitHub Pages (memakai `fetch`).
-- `Questions.gs`: data bank soal (dari `questions-v3.json`).
-- `questions-v3.json`: sumber bank soal.
-- `appsscript.json`: konfigurasi web app dan izin.
-- `MANUAL-GURU.md`, `MANUAL-SISWA.md`, `MANUAL-ORANG-TUA.md`: panduan per peran.
+- `index.html`: antarmuka GitHub Pages.
+- `manifest.webmanifest`, `sw.js`, `icons/`: PWA.
+- `MANUAL-*.md`: panduan per peran.
+- Backend Google Apps Script + Google Sheets dikelola terpisah dan tidak diterbitkan di repositori ini.
 
 ## Deployment
 
-- Script ID: `1yUrSfZHXOGI1XYZRLZ8QAzqvhl4SfVvBe0GstJwMyUx6rIVBx6-TkDl1`
-- Deployment ID: `AKfycbw6FaGYiLy_kG8Q56EEHGwIEGufCOfrfArKPKtpSCxI5x4Qz-P5EJYGSvUw3QkSOp3J`
-- Repositori frontend: https://github.com/dfhstores-design/ruang-hitung-app
-- Akun Google: `[AKUN_GOOGLE_ANDA]`
-- Timezone: `Asia/Jakarta`
-
-Perintah pembaruan:
-
-```powershell
-clasp push --force
-clasp deploy --deploymentId AKfycbw6FaGYiLy_kG8Q56EEHGwIEGufCOfrfArKPKtpSCxI5x4Qz-P5EJYGSvUw3QkSOp3J --description "Ruang Hitung"
-```
+Frontend diterbitkan lewat GitHub Pages dari branch `main`. Backend Apps Script di-deploy terpisah oleh pemilik; ID skrip/deployment tidak diterbitkan di sini.
 
 ## Kapasitas dan batasan
 
