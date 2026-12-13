@@ -4308,7 +4308,8 @@
 
   function stimulusText(value) {
     var text = String(value || '');
-    if (text.indexOf(' // ') === -1) return textBlock(text);
+    var slashCount = (text.match(/\s+\/\s+/g) || []).length;
+    if (slashCount < 4) return textBlock(text);
     return esc(text).replace(/\s*\/\/\s*/g, '<br><br>').replace(/\s+\/\s+/g, '<br>');
   }
 
