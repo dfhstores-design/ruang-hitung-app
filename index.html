@@ -4481,6 +4481,11 @@
     const data = state.dashboard;
     const role = data ? data.roleLabel : '';
     const name = data ? (data.role === 'teacher' ? '' : data.studentName) : '';
+    // Bug 7: pemilik/admin/guru selalu punya pilihan berlabel eksplisit untuk
+    // kembali ke dashboard monitoring (bukan hanya logo). Tidak untuk murid,
+    // dan tidak saat sudah di dashboard / sedang kuis langsung.
+    const showMonitoringButton = data && (data.role === 'owner' || data.role === 'teacher')
+      && state.view !== 'dashboard' && state.view !== 'live-host' && state.view !== 'live-student';
     return '<header class="topbar">' +
 '<button type="button" class="wordmark" data-action="' + (opts.homeAction || 'back-dashboard') + '">' +
   '<span class="wordmark-mark" aria-hidden="true"><svg viewBox=\"0 0 64 64\" width=\"32\" height=\"32\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"64\" height=\"64\" rx=\"14\" fill=\"#F7F1E3\"/><polygon points=\"32,14 55,25 32,36 9,25\" fill=\"#1C5B43\"/><path d=\"M21.5 30.8v7.2c0 3.6 4.7 6.5 10.5 6.5s10.5-2.9 10.5-6.5v-7.2L32 35.6z\" fill=\"#123C2C\"/><path d=\"M55 25v9\" stroke=\"#C9502B\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"55\" cy=\"37.5\" r=\"2.8\" fill=\"#C9502B\"/><path d=\"M32 50.5c-4.2-2.7-8.8-2.7-13-.8v6.6c4.2-1.9 8.8-1.9 13 .8 4.2-2.7 8.8-2.7 13-.8v-6.6c-4.2-1.9-8.8-1.9-13 .8z\" fill=\"#C9502B\"/></svg></span>' +
@@ -4488,6 +4493,7 @@
   '<span class="wordmark-note">Belajar · Latihan · TKA</span>' +
       '</button>' +
       '<div class="topbar-actions">' +
+        (showMonitoringButton ? '<button type="button" class="btn btn-secondary btn-small" data-action="back-dashboard">Dashboard monitoring</button>' : '') +
         (role ? '<span class="role-chip">' + esc(role) + (name ? ' · <strong>' + esc(name) + '</strong>' : '') + '</span>' : '') +
         themeToggleMarkup() +
         (opts.showLogout === false ? '' : '<button type="button" class="btn btn-ghost btn-small" data-action="logout">Keluar</button>') +
@@ -5496,13 +5502,15 @@
   function openJoinLive() {
     const dialog = document.createElement('dialog');
     dialog.className = 'modal';
-    dialog.innerHTML = '<div class="modal-inner"><h2>Gabung kuis langsung</h2><p>Masukkan kode 6 karakter dari guru.</p><form id="join-live-form"><div class="field"><label for="live-code-input">Kode kuis</label><input class="input" id="live-code-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Contoh: AB12CD" required></div><div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Batal</button><button type="submit" class="btn btn-primary">Gabung</button></div></form></div>';
+    dialog.innerHTML = '<div class="modal-inner"><h2>Gabung kuis langsung</h2><p>Masukkan kode 6 karakter dari guru.</p><form id="join-live-form"><div class="field"><label for="live-code-input">Kode kuis</label><input class="input" id="live-code-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Contoh: AB12CD" required></div><div class="alert alert-error" id="join-live-error" role="alert" hidden></div><div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Batal</button><button type="submit" class="btn btn-primary">Gabung</button></div></form></div>';
     document.body.appendChild(dialog);
     dialog.addEventListener('click', function (event) { if (event.target === dialog) closeDialog(dialog); });
     dialog.addEventListener('cancel', function () { dialog.remove(); });
     dialog.querySelector('form').addEventListener('submit', function (event) {
       event.preventDefault();
       const button = $('button[type="submit"]', event.target);
+      const errorBox = $('#join-live-error', dialog);
+      if (errorBox) { errorBox.hidden = true; errorBox.textContent = ''; }
       setButtonBusy(button, true, 'Bergabung...');
       api('joinLiveSession', state.token, $('#live-code-input').value).then(function (live) {
         closeDialog(dialog);
@@ -5512,8 +5520,16 @@
         startLivePolling();
         startLiveClock();
       }).catch(function (error) {
-        showToast(error.message, 'error');
+        // Bug 3: error ditampilkan di dalam dialog — toast tertutup modal.
+        if (errorBox) {
+          errorBox.textContent = error.message || 'Kode kuis tidak ditemukan. Periksa lagi kodenya.';
+          errorBox.hidden = false;
+        } else {
+          showToast(error.message, 'error');
+        }
         setButtonBusy(button, false);
+        const codeInput = $('#live-code-input', dialog);
+        if (codeInput) { codeInput.focus(); codeInput.select(); }
       });
     });
     dialog.showModal();
@@ -5890,7 +5906,7 @@
 
     const wrongQuestions = hasil.hasil.filter(function (item) { return item.benar === false; });
     const wrongMarkup = wrongQuestions.length ? '<section class="section-block" aria-labelledby="wrong-title"><div class="section-title-row"><h2 id="wrong-title">Soal yang salah</h2></div>' + wrongQuestions.map(function (item) {
-      return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal #' + item.id) + '</h3><p><strong>Jawaban benar:</strong> ' + esc(item.jawabanBenar || item.kunciTampil) + '</p><p><strong>Pembahasan:</strong> ' + esc(item.pembahasan || 'Tidak tersedia.') + '</p></article>';
+      return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal #' + item.id) + '</h3><p><strong>Jawaban benar:</strong> ' + esc(item.jawabanBenar || item.kunciTampil) + '</p><p><strong>Pembahasan:</strong> ' + esc(item.pembahasan || 'Tidak tersedia.') + '</p>' + flagRowMarkup(hasil.attemptId, item) + '</article>';
     }).join('') + '</section>' : '';
 
     const followUpButton = hasil.jenis === 'tka' && benar < total ? '<button type="button" class="btn btn-secondary" data-action="tka-followup">Latihan 5 soal</button>' : '';
@@ -6070,19 +6086,31 @@
     }).join('') + '</div>';
   }
 
+  // Baris tombol tandai untuk hasil Latihan/TKA (bug 5) — pola sama dengan
+  // reviewListMarkup aliran lama.
+  function flagRowMarkup(attemptId, item) {
+    if (!attemptId || !item || !item.id) return '';
+    return '<div class="flag-row"><button type="button" class="btn btn-secondary btn-small" data-action="toggle-flag" data-attempt="' + esc(attemptId) + '" data-question="' + esc(item.id) + '" data-flagged="' + (item.needsReview ? 'true' : 'false') + '">' + (item.needsReview ? 'Hapus tanda' : 'Tandai belum paham') + '</button>' + (item.needsReview ? '<span class="flag-note">' + esc(item.flaggedBy || 'Ditandai') + (item.flagNote ? ': ' + esc(item.flagNote) : '') + '</span>' : '<span class="flag-note">Tandai soal yang perlu dibahas bersama.</span>') + '</div>';
+  }
+
   function toggleFlag(attemptId, questionId, flagged, button) {
     setButtonBusy(button, true, flagged ? 'Menghapus...' : 'Menandai...');
     api('setAnswerFlag', state.token, attemptId, questionId, !flagged).then(function (result) {
-      if (state.result && state.result.review) {
-        const item = state.result.review.filter(function (q) { return q.id === questionId; })[0];
+      // Perbarui item di layar hasil mana pun yang sedang terbuka (aliran
+      // lama, Latihan, atau TKA) lalu render ulang view saat ini.
+      [state.result && state.result.review,
+       state.latihanHasil && state.latihanHasil.hasil,
+       state.tkaHasil && state.tkaHasil.hasil].forEach(function (list) {
+        if (!list) return;
+        const item = list.filter(function (q) { return q.id === questionId; })[0];
         if (item) {
           item.needsReview = result.needsReview;
           item.flagNote = result.flagNote;
           item.flaggedBy = result.flaggedBy;
           item.flaggedAt = result.flaggedAt;
         }
-      }
-      renderResult();
+      });
+      render();
       showToast(!flagged ? 'Soal ditandai untuk dibahas.' : 'Tanda soal dihapus.', 'success');
     }).catch(function (error) {
       showToast(error.message, 'error');
@@ -6780,6 +6808,7 @@
             hasil: enrichedHasil,
             mapel: state.latihan.mapel,
             mode: state.latihan.mode,
+            modeAsal: state.latihan.modeAsal || '',
             attemptId: state.latihan.attemptId
           };
           state.latihan = null;
@@ -6851,7 +6880,7 @@ var mapelLabel = ({ mtk: 'Matematika', bi: 'Bahasa Indonesia', ipa: 'IPA', ips: 
     var wrongMarkup = wrongQuestions.length
       ? '<section class="section-block" aria-labelledby="wrong-title"><div class="section-title-row"><h2 id="wrong-title">Soal yang salah</h2></div>' +
         wrongQuestions.map(function (item) {
-return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal #' + item.id) + '</h3><p><strong>Jawaban benar:</strong> ' + esc(item.jawabanBenar || item.kunciTampil) + '</p><p><strong>Pembahasan:</strong> ' + esc(item.pembahasan || 'Tidak tersedia.') + '</p></article>';
+return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal #' + item.id) + '</h3><p><strong>Jawaban benar:</strong> ' + esc(item.jawabanBenar || item.kunciTampil) + '</p><p><strong>Pembahasan:</strong> ' + esc(item.pembahasan || 'Tidak tersedia.') + '</p>' + flagRowMarkup(hasil.attemptId, item) + '</article>';
         }).join('') + '</section>'
       : '';
 
@@ -6877,7 +6906,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
         errorMarkup +
         '<div class="modal-actions">' +
           followUpButton +
-          '<button type="button" class="btn btn-primary" data-action="latihan-ulangi">Ulangi mode ini</button>' +
+          '<button type="button" class="btn btn-primary" data-action="latihan-ulangi">' + (hasil.mode === 'followup' ? 'Ulangi ' + latihanModeLabel(hasil.modeAsal && hasil.modeAsal !== 'followup' ? hasil.modeAsal : 'latihan') : 'Ulangi mode ini') + '</button>' +
           '<button type="button" class="btn btn-ghost" data-action="latihan-kembali-dashboard">Kembali ke Beranda</button>' +
         '</div>' +
       '</div>' +
@@ -6899,6 +6928,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
           attemptId: res.attemptId,
           mapel: res.mapel,
           mode: 'followup',
+          modeAsal: res.modeAsal || (state.latihanHasil && state.latihanHasil.mode !== 'followup' ? state.latihanHasil.mode : 'latihan'),
           bab: res.bab || [],
           jumlah: res.totalSoal || 5,
           subbab: res.subbab || '',
@@ -6940,6 +6970,22 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     return count;
   }
 
+  // Bug 6: soal ulangan adalah kemunculan kedua dari soal yang sama.
+  // Hitungan terjawab/belum terjawab dihitung per kemunculan supaya total,
+  // peta soal, progres, dan dialog kumpul selalu konsisten (tidak mungkin
+  // "6 belum terjawab" pada set 5 soal). Kemunculan ulangan yang belum
+  // dijawab ulang dihitung belum terjawab; jawaban pertama tetap terlihat
+  // pada kemunculan aslinya.
+  function quizOccurrenceAnswered(question) {
+    if (!question) return false;
+    if (question.isRepeat && state.repeatPending && state.repeatPending[question.id]) return false;
+    return Object.prototype.hasOwnProperty.call(state.answers, question.id);
+  }
+
+  function quizAnsweredCount() {
+    return (state.questions || []).filter(quizOccurrenceAnswered).length;
+  }
+
   function renderQuiz() {
     if (!state.attempt || !state.questions.length) {
       state.view = 'dashboard';
@@ -6949,12 +6995,16 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     const questions = state.questions;
     const index = Math.min(Math.max(0, state.index), questions.length - 1);
     const question = questions[index];
-    const selected = state.answers[question.id];
-    const answeredCount = Object.keys(state.answers).length;
+    const isRepeatPending = !!(question.isRepeat && state.repeatPending && state.repeatPending[question.id]);
+    const selected = isRepeatPending ? undefined : state.answers[question.id];
+    const answeredCount = quizAnsweredCount();
     const progress = Math.round((answeredCount / questions.length) * 100);
     const isFirst = index === 0;
     const isLast = index === questions.length - 1;
     const isPractice = state.attemptMode === 'practice';
+    const repeatNote = question.isRepeat
+      ? '<div class="alert alert-info" role="status"><strong>Soal ulangan.</strong><span>Soal ini muncul lagi karena jawaban pertamamu belum tepat. Coba jawab lagi — skor dihitung dari jawaban pertama.</span></div>'
+      : '';
 
     const options = question.options.map(function (option, optionIndex) {
       const isSelected = selected === optionIndex;
@@ -6966,8 +7016,8 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     }).join('');
 
     const mapButtons = questions.map(function (q, i) {
-      const answered = Object.prototype.hasOwnProperty.call(state.answers, q.id);
-      return '<button type="button" class="map-button' + (answered ? ' is-answered' : '') + (i === index ? ' is-current' : '') + '" data-action="jump-question" data-index="' + i + '">' + (i + 1) + '</button>';
+      const answered = quizOccurrenceAnswered(q);
+      return '<button type="button" class="map-button' + (answered ? ' is-answered' : '') + (i === index ? ' is-current' : '') + '" data-action="jump-question" data-index="' + i + '" aria-label="Soal ' + (i + 1) + (q.isRepeat ? ' (ulangan)' : '') + (answered ? ', sudah dijawab' : ', belum dijawab') + '">' + (i + 1) + '</button>';
     }).join('');
 
     const timerMarkup = isPractice
@@ -6986,7 +7036,8 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
           '<div class="progress-track" role="progressbar" aria-label="Soal terjawab" aria-valuemin="0" aria-valuemax="' + questions.length + '" aria-valuenow="' + answeredCount + '"><span style="width:' + progress + '%"></span></div>' +
         '</div>' +
         '<article class="quiz-card" aria-labelledby="question-text">' +
-          '<div class="question-meta"><span class="question-number">Soal ' + (index + 1) + '</span><span>' + esc(question.topicName) + ' · ' + esc(question.difficulty) + '</span></div>' +
+          '<div class="question-meta"><span class="question-number">Soal ' + (index + 1) + (question.isRepeat ? ' · Ulangan' : '') + '</span><span>' + esc(question.topicName) + ' · ' + esc(question.difficulty) + '</span></div>' +
+          repeatNote +
           '<h1 class="question-text" id="question-text">' + esc(question.question) + '</h1>' +
           '<fieldset class="answer-list"><legend class="sr-only">Pilih satu jawaban</legend>' + options + '</fieldset>' +
           '<div class="quiz-save-status"><span id="save-status" aria-live="polite">' + (selected != null ? 'Jawaban tersimpan di perangkat ini.' : 'Pilih satu jawaban.') + '</span><span>' + answeredCount + ' dari ' + questions.length + ' terjawab</span></div>' +
@@ -6998,7 +7049,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
           '</div>' +
         '</div>' +
       '</div>' +
-      '<dialog class="modal" id="question-dialog" aria-labelledby="map-title"><div class="modal-inner"><h2 id="map-title">Daftar soal</h2><p>Soal yang sudah dijawab ditandai. Pilih nomor untuk berpindah.</p><div class="question-map">' + mapButtons + '</div><div class="map-legend"><span><i class="answered"></i>Sudah dijawab</span><span><i></i>Belum dijawab</span></div><div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="close-map">Tutup</button><button type="button" class="btn btn-primary" data-action="quiz-submit">Kumpulkan</button></div></div></dialog>' +
+      '<dialog class="modal" id="question-dialog" aria-labelledby="map-title"><div class="modal-inner"><h2 id="map-title">Daftar soal</h2><p>Soal yang sudah dijawab ditandai. Pilih nomor untuk berpindah.' + (questions.some(function (q) { return q.isRepeat; }) ? ' Soal yang jawaban pertamanya belum tepat diulang sekali, jadi jumlah soal bisa bertambah.' : '') + '</p><div class="question-map">' + mapButtons + '</div><div class="map-legend"><span><i class="answered"></i>Sudah dijawab</span><span><i></i>Belum dijawab</span></div><div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="close-map">Tutup</button><button type="button" class="btn btn-primary" data-action="quiz-submit">Kumpulkan</button></div></div></dialog>' +
     '</main>';
 
     if (isPractice) {
@@ -7387,6 +7438,8 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     // Butir 2 — antrean pengulangan (practice saja). Reset per sesi.
     state.returnQueue = {};
     state.repeatedIds = {};
+    state.repeatPending = {};
+    state.repeatNoticeShown = false;
     state.timerEnd = state.attemptMode === 'exam' && data.remainingSec != null
       ? Date.now() + Math.max(0, Number(data.remainingSec) || 0) * 1000
       : 0;
@@ -7405,11 +7458,15 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     const index = Number(value);
     if (!isFinite(index) || index < 0 || index > 3) return;
     state.answers[questionId] = index;
+    const currentQuestion = state.questions[state.index];
+    if (currentQuestion && currentQuestion.id === questionId && currentQuestion.isRepeat && state.repeatPending) {
+      delete state.repeatPending[questionId];
+    }
     $all('.answer-option').forEach(function (label) {
       const input = $('input', label);
       label.classList.toggle('is-selected', input && Number(input.value) === index);
     });
-    const answeredCount = Object.keys(state.answers).length;
+    const answeredCount = quizAnsweredCount();
     const progress = document.querySelector('.progress-track');
     if (progress) {
       progress.setAttribute('aria-valuenow', String(answeredCount));
@@ -7457,19 +7514,26 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     if (!original) return;
 
     state.repeatedIds[questionId] = true;
+    if (!state.repeatPending) state.repeatPending = {};
+    state.repeatPending[questionId] = true;
 
-    // Hapus jawaban yang terlihat untuk kemunculan ulangan. Jawaban pertama
-    // sudah aman di server (firstSelectedIndex).
-    delete state.answers[questionId];
+    // Bug 6: jawaban pertama TIDAK dihapus — tetap terlihat pada soal aslinya
+    // (dan aman di server sebagai firstSelectedIndex). Kemunculan ulangan
+    // adalah salinan bertanda isRepeat yang mulai kosong untuk dicoba lagi.
+    const repeatCopy = Object.assign({}, original, { isRepeat: true });
 
     // Sisipkan salinan di index+4 (setelah 3 soal lain), atau append di akhir.
     const insertAt = state.index + 4;
     if (insertAt < state.questions.length) {
-      state.questions.splice(insertAt, 0, original);
+      state.questions.splice(insertAt, 0, repeatCopy);
     } else {
-      state.questions.push(original);
+      state.questions.push(repeatCopy);
     }
     state.returnQueue[questionId] = true;
+    if (!state.repeatNoticeShown) {
+      state.repeatNoticeShown = true;
+      showToast('Soal yang belum tepat akan diulang sekali lagi nanti. Skor dihitung dari jawaban pertama.', 'info');
+    }
   }
 
   function updateSaveStatus() {
@@ -7509,7 +7573,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
 
   function submitQuiz(reason) {
     if (state.submitting) return;
-    const unanswered = state.questions.length - Object.keys(state.answers).length;
+    const unanswered = state.questions.length - quizAnsweredCount();
     const isPractice = state.attemptMode === 'practice';
     const confirmPromise = reason === 'timeout' ? Promise.resolve(true) : confirmDialog({
       title: isPractice ? 'Kumpulkan latihan ini?' : 'Kumpulkan ujian ini?',
@@ -7969,6 +8033,51 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
 
   // Dialog ubah kata sandi dari Profil (§3.9): form-nya memakai
   // data-form="change-password" sehingga ditangani saveChangePassword.
+  // Bug 4: "Akun & data saya" menampilkan data akun sendiri yang sudah
+  // tersedia dari dashboard + jalan ke ubah kata sandi yang sudah ada.
+  // Ekspor/hapus akun sengaja TIDAK dibuat di sini (butuh keputusan Andri).
+  function openProfilAkunModal() {
+    const data = state.dashboard || {};
+    const name = data.studentName || data.name || '';
+    const roleLabel = data.roleLabel || (state.role === 'student' ? 'Anak' : state.role || '');
+    const summary = data.summary || null;
+    const rows = [
+      ['Nama', name],
+      ['Peran', roleLabel]
+    ];
+    if (state.role === 'student') rows.push(['Kelas', 'Kelas 9 · SMP · Persiapan TKA']);
+    if (summary) {
+      rows.push(['Sesi selesai', String(summary.completedCount != null ? summary.completedCount : '-')]);
+      rows.push(['Rata-rata skor', String(summary.averageScore != null ? summary.averageScore : '-')]);
+      rows.push(['Skor terbaik', String(summary.bestScore != null ? summary.bestScore : '-')]);
+    }
+    const rowsMarkup = rows.map(function (row) {
+      return '<div class="tka-rapor-row"><span>' + esc(row[0]) + '</span><span>' + esc(row[1]) + '</span></div>';
+    }).join('');
+    const dialog = document.createElement('dialog');
+    dialog.className = 'modal';
+    dialog.innerHTML = '<div class="modal-inner">' +
+      '<h2>Akun &amp; data saya</h2>' +
+      '<p>Data akun yang tersimpan untuk kamu di Ruang Belajar.</p>' +
+      '<div class="tka-rapor">' + rowsMarkup + '</div>' +
+      '<p class="panel-note">Hasil latihan dan pembahasanmu bisa dilihat di tab Hasil. Kata sandi tidak ditampilkan di sini.</p>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-secondary" data-action="close-modal">Tutup</button><button type="button" class="btn btn-primary" id="profil-akun-change-password">Ubah kata sandi</button></div>' +
+    '</div>';
+    document.body.appendChild(dialog);
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog) closeDialog(dialog);
+    });
+    dialog.addEventListener('cancel', function () { dialog.remove(); });
+    const changeButton = $('#profil-akun-change-password', dialog);
+    if (changeButton) {
+      changeButton.addEventListener('click', function () {
+        closeDialog(dialog);
+        openChangePasswordModal();
+      });
+    }
+    dialog.showModal();
+  }
+
   function openChangePasswordModal() {
     const dialog = document.createElement('dialog');
     dialog.className = 'modal';
@@ -8469,7 +8578,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       return;
     }
     if (action === 'open-profil-akun') {
-      showToast('Akun & data saya belum tersedia di versi ini.');
+      openProfilAkunModal();
       return;
     }
 
@@ -8875,7 +8984,13 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       return;
     }
     if (action === 'latihan-ulangi') {
-      state.latihanMode = state.latihanHasil ? state.latihanHasil.mode : 'latihan';
+      // Bug 2: 'followup' bukan mode yang bisa dimulai dari pemilih mode —
+      // kembali ke mode asal latihan (atau Latihan Biasa).
+      var hasilUlangi = state.latihanHasil;
+      state.latihanMode = !hasilUlangi ? 'latihan'
+        : hasilUlangi.mode === 'followup'
+          ? (hasilUlangi.modeAsal && hasilUlangi.modeAsal !== 'followup' ? hasilUlangi.modeAsal : 'latihan')
+          : hasilUlangi.mode;
       state.latihanBabInitialized = false;
       state.view = 'latihan-topik';
       render();
