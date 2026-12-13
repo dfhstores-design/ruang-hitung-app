@@ -4306,6 +4306,12 @@
     return esc(value).replace(/\n/g, '<br>');
   }
 
+  function stimulusText(value) {
+    var text = String(value || '');
+    if (text.indexOf(' // ') === -1) return textBlock(text);
+    return esc(text).replace(/\s*\/\/\s*/g, '<br><br>').replace(/\s+\/\s+/g, '<br>');
+  }
+
   function resolveTheme(pref) {
     if (pref === 'dark') return 'dark';
     if (pref === 'light') return 'light';
@@ -6537,7 +6543,7 @@
     var modeLabel = latihanModeLabel(latihan.mode);
 
     var stimulus = question.stimulus_id ? latihan.stimuli.find(function (s) { return s.id === question.stimulus_id; }) : null;
-    var stimulusMarkup = stimulus ? '<div class="tka-stimulus"><h2>' + (latihan.mapel === 'bi' ? 'Bacaan' : 'Data') + '</h2><p>' + textBlock(stimulus.isi) + '</p></div>' : '';
+    var stimulusMarkup = stimulus ? '<div class="tka-stimulus"><h2>' + (latihan.mapel === 'bi' ? 'Bacaan' : 'Data') + '</h2><p>' + stimulusText(stimulus.isi) + '</p></div>' : '';
     var ragu = !!latihan.ragu[question.id];
 
     var optionMarkup = '';
@@ -7038,7 +7044,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     if (button) setButtonBusy(button, true, 'Memuat...');
     var reqId = (state.tkaStartSeq || 0) + 1;
     state.tkaStartSeq = reqId;
-    api('tkaGetPackage', state.token, mapel, 'A').then(function (data) {
+    api('tkaGetPackage', state.token, mapel, '').then(function (data) {
       if (reqId !== state.tkaStartSeq) return;
       state.tka = {
         attemptId: data.attemptId,
@@ -7116,7 +7122,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     const mapelLabel = mapelLabelMap[tka.mapel] || '';
     const optionMarkup = renderTkaQuestionInput(question, index, selected);
     const stimulus = question.stimulus_id ? tka.stimuli.find(function (s) { return s.id === question.stimulus_id; }) : null;
-    const stimulusMarkup = stimulus ? '<div class="tka-stimulus"><h2>' + (tka.mapel === 'bi' ? 'Bacaan' : 'Data') + '</h2><p>' + textBlock(stimulus.isi) + '</p></div>' : '';
+    const stimulusMarkup = stimulus ? '<div class="tka-stimulus"><h2>' + (tka.mapel === 'bi' ? 'Bacaan' : 'Data') + '</h2><p>' + stimulusText(stimulus.isi) + '</p></div>' : '';
     const ragu = !!tka.ragu[question.id];
     const mapButtons = questions.map(function (q, i) {
       const answered = hasTkaAnswer(q.id);
