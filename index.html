@@ -4243,6 +4243,35 @@
     if (!Array.isArray(raw.questions) || !raw.questions.length) return null;
     if (!raw.answers || typeof raw.answers !== 'object' || Array.isArray(raw.answers)) return null;
     if (isDraftExpired(raw.savedAt, now)) return null;
+    // Integritas (perbaikan 14 Des): soal draft harus utuh dan unik, dan
+    // jawaban/ragu hanya boleh menempel ke questionId soal draft itu.
+    // Draft rusak/tidak lengkap DIBUANG — tidak pernah diganti paket baru
+    // diam-diam dan jawaban tidak pernah dipindah ke soal lain.
+    if (raw.jumlah != null && Number(raw.jumlah) !== raw.questions.length) return null;
+    var seenIds = {};
+    for (var qi = 0; qi < raw.questions.length; qi++) {
+      var q = raw.questions[qi];
+      if (!q || typeof q !== 'object' || !q.id || typeof q.id !== 'string') return null;
+      if (seenIds[q.id]) return null;
+      seenIds[q.id] = true;
+      if (typeof q.pertanyaan !== 'string' || !q.pertanyaan.trim()) return null;
+      if (q.tipe_soal !== 'pg' && q.tipe_soal !== 'mcma' && q.tipe_soal !== 'kategori' && q.tipe_soal !== 'isian') return null;
+      if (q.tipe_soal === 'pg' || q.tipe_soal === 'mcma') {
+        if (!Array.isArray(q.opsi) || q.opsi.length < 2) return null;
+      } else if (q.tipe_soal === 'kategori') {
+        if (!Array.isArray(q.opsi) || !q.opsi.length) return null;
+      }
+    }
+    var answerIds = Object.keys(raw.answers);
+    for (var ai = 0; ai < answerIds.length; ai++) {
+      if (!seenIds[answerIds[ai]]) return null;
+    }
+    if (raw.ragu && typeof raw.ragu === 'object' && !Array.isArray(raw.ragu)) {
+      var raguIds = Object.keys(raw.ragu);
+      for (var ri = 0; ri < raguIds.length; ri++) {
+        if (!seenIds[raguIds[ri]]) return null;
+      }
+    }
     var index = Math.floor(Number(raw.index) || 0);
     if (index < 0) index = 0;
     if (index > raw.questions.length - 1) index = raw.questions.length - 1;
@@ -4253,6 +4282,22 @@
     if (!Array.isArray(raw.stimuli)) raw.stimuli = [];
     raw.locked = !!raw.locked;
     return raw;
+  }
+  // Urutan soal draft harus persis sama dengan sidik soal attempt di server.
+  function draftMatchesServerIds(draft, soalIds) {
+    if (!draft || !Array.isArray(draft.questions) || !Array.isArray(soalIds)) return false;
+    if (draft.questions.length !== soalIds.length) return false;
+    for (var i = 0; i < soalIds.length; i++) {
+      if (!draft.questions[i] || draft.questions[i].id !== soalIds[i]) return false;
+    }
+    return true;
+  }
+  // Klik jawaban dari DOM basi (soal sudah berganti) tidak boleh menulis
+  // jawaban ke soal lain pada indeks yang sama.
+  function answerTargetOk(questions, index, qid) {
+    if (!Array.isArray(questions) || !qid) return false;
+    var q = questions[index];
+    return !!q && q.id === qid;
   }
   function backTargetFor(view, tentangFrom) {
     var map = {
@@ -4680,9 +4725,17 @@
 
   function writeDraft(draft) {
     try {
-      local.set(draftStorageKey(draft.ownerKey, draft.attemptId), JSON.stringify(draft));
-      local.set(draftIndexKey(draft.ownerKey), draft.attemptId);
-      state.draftInfo = draft;
+      // Salinan dalam: mutasi state sesudah simpan tidak mengubah draft,
+      // dan jawaban/ragu disaring hanya ke questionId soal draft ini.
+      var clean = JSON.parse(JSON.stringify(draft));
+      var ids = {};
+      (clean.questions || []).forEach(function (q) { if (q && q.id) ids[q.id] = true; });
+      Object.keys(clean.answers || {}).forEach(function (id) { if (!ids[id]) delete clean.answers[id]; });
+      Object.keys(clean.ragu || {}).forEach(function (id) { if (!ids[id]) delete clean.ragu[id]; });
+      if (!sanitizeDraft(clean, clean.ownerKey, Date.now())) return;
+      local.set(draftStorageKey(clean.ownerKey, clean.attemptId), JSON.stringify(clean));
+      local.set(draftIndexKey(clean.ownerKey), clean.attemptId);
+      state.draftInfo = clean;
     } catch (error) { /* penyimpanan penuh/ditolak: sesi tetap jalan di memori */ }
   }
 
@@ -4782,10 +4835,21 @@
         if (state.view === 'dashboard') render();
         return;
       }
+      if (Array.isArray(res.soalIds) && !draftMatchesServerIds(draft, res.soalIds)) {
+        clearDraft(draft.attemptId, draft.ownerKey);
+        showToast('Draft sesi tidak cocok dengan soal di server sehingga draft dibuang. Mulai sesi baru ya.', 'error');
+        if (state.view === 'dashboard') render();
+        return;
+      }
       if (res.batasPada) {
-        draft.timerEnd = Number(res.batasPada) || draft.timerEnd;
-        draft.durasiMenit = Number(res.durasiMenit) || draft.durasiMenit;
-        writeDraft(draft);
+        // Terapkan ke draft TERBARU, bukan salinan lama saat verifikasi
+        // dimulai — jawaban yang masuk selama verifikasi tidak tertimpa.
+        var current = state.draftInfo;
+        if (current && current.attemptId === draft.attemptId) {
+          current.timerEnd = Number(res.batasPada) || current.timerEnd;
+          current.durasiMenit = Number(res.durasiMenit) || current.durasiMenit;
+          writeDraft(current);
+        }
         if (state.view === 'dashboard') render();
       }
     }).catch(function () { /* offline/sesi: draft dipertahankan */ });
@@ -4798,8 +4862,40 @@
   }
 
   function restoreDraft() {
-    var draft = state.draftInfo || loadDraftForCurrentUser();
-    if (!draft) { showToast('Draft sesi tidak ditemukan.', 'error'); return; }
+    // Baca segar dari penyimpanan (bukan salinan state yang mungkin basi),
+    // lalu verifikasi ke server dulu bila bisa: attempt selesai/hangus atau
+    // urutan soal beda -> draft dibuang dengan pesan jelas, TIDAK PERNAH
+    // menempel jawaban ke soal berbeda dan tidak mengambil paket baru.
+    var draft = loadDraftForCurrentUser();
+    if (!draft) { showToast('Draft sesi tidak ditemukan atau rusak sehingga draft dibuang.', 'error'); render(); return; }
+    if (!state.token) { doRestoreDraft(draft); return; }
+    api('cekAttemptDraft', state.token, draft.attemptId).then(function (res) {
+      if (!res || res.status !== 'berjalan') {
+        clearDraft(draft.attemptId, draft.ownerKey);
+        showToast('Sesi ini sudah selesai atau hangus di server sehingga draft dibuang.', 'error');
+        state.view = 'dashboard';
+        render();
+        return;
+      }
+      if (Array.isArray(res.soalIds) && !draftMatchesServerIds(draft, res.soalIds)) {
+        clearDraft(draft.attemptId, draft.ownerKey);
+        showToast('Draft sesi tidak cocok dengan soal di server sehingga draft dibuang. Mulai sesi baru ya.', 'error');
+        state.view = 'dashboard';
+        render();
+        return;
+      }
+      if (res.batasPada) {
+        draft.timerEnd = Number(res.batasPada) || draft.timerEnd;
+        draft.durasiMenit = Number(res.durasiMenit) || draft.durasiMenit;
+      }
+      doRestoreDraft(draft);
+    }).catch(function () {
+      // Offline/sesi: pulihkan persis soal+urutan+jawaban dari draft.
+      doRestoreDraft(draft);
+    });
+  }
+
+  function doRestoreDraft(draft) {
     var deadlinePassed = !!(draft.timerEnd && draft.timerEnd <= Date.now());
     if (draft.jenis === 'latihan') {
       state.latihan = {
@@ -7178,7 +7274,7 @@
         question.opsi.map(function (opsi, opsiIndex) {
           var isSel = selected === opsiIndex;
           return '<label class="answer-option' + (isSel ? ' is-selected' : '') + '">' +
-            '<input type="radio" name="latihan-answer" data-action="latihan-jawab-pg" data-index="' + index + '" data-opsi="' + opsiIndex + '"' + (isSel ? ' checked' : '') + disabledAttr + '>' +
+            '<input type="radio" name="latihan-answer" data-action="latihan-jawab-pg" data-index="' + index + '" data-qid="' + esc(question.id) + '" data-opsi="' + opsiIndex + '"' + (isSel ? ' checked' : '') + disabledAttr + '>' +
             '<span class="option-letter">' + String.fromCharCode(65 + opsiIndex) + '</span>' +
             '<span class="option-text">' + esc(opsi) + '</span>' +
           '</label>';
@@ -7189,7 +7285,7 @@
           var arr = Array.isArray(selected) ? selected : [];
           var isSel = arr.indexOf(opsiIndex) !== -1;
           return '<label class="answer-option' + (isSel ? ' is-selected' : '') + '">' +
-            '<input type="checkbox" data-action="latihan-jawab-mcma" data-index="' + index + '" data-opsi="' + opsiIndex + '"' + (isSel ? ' checked' : '') + disabledAttr + '>' +
+            '<input type="checkbox" data-action="latihan-jawab-mcma" data-index="' + index + '" data-qid="' + esc(question.id) + '" data-opsi="' + opsiIndex + '"' + (isSel ? ' checked' : '') + disabledAttr + '>' +
             '<span class="option-letter">' + String.fromCharCode(65 + opsiIndex) + '</span>' +
             '<span class="option-text">' + esc(opsi) + '</span>' +
           '</label>';
@@ -7210,14 +7306,14 @@
           return '<div class="tka-kategori-row">' +
             '<span class="kategori-label">' + esc(cleanOpsi(opsi)) + '</span>' +
             '<div class="kategori-actions">' +
-              '<button type="button" class="btn btn-small' + (nilai === btnLabel[0] ? ' is-selected' : '') + '" data-action="latihan-jawab-kategori" data-index="' + index + '" data-pos="' + opsiIndex + '" data-nilai="' + btnLabel[0] + '" aria-pressed="' + (nilai === btnLabel[0]) + '"' + disabledAttr + '>' + btnLabel[0] + '</button>' +
-              '<button type="button" class="btn btn-small' + (nilai === btnLabel[1] ? ' is-selected' : '') + '" data-action="latihan-jawab-kategori" data-index="' + index + '" data-pos="' + opsiIndex + '" data-nilai="' + btnLabel[1] + '" aria-pressed="' + (nilai === btnLabel[1]) + '"' + disabledAttr + '>' + btnLabel[1] + '</button>' +
+              '<button type="button" class="btn btn-small' + (nilai === btnLabel[0] ? ' is-selected' : '') + '" data-action="latihan-jawab-kategori" data-index="' + index + '" data-qid="' + esc(question.id) + '" data-pos="' + opsiIndex + '" data-nilai="' + btnLabel[0] + '" aria-pressed="' + (nilai === btnLabel[0]) + '"' + disabledAttr + '>' + btnLabel[0] + '</button>' +
+              '<button type="button" class="btn btn-small' + (nilai === btnLabel[1] ? ' is-selected' : '') + '" data-action="latihan-jawab-kategori" data-index="' + index + '" data-qid="' + esc(question.id) + '" data-pos="' + opsiIndex + '" data-nilai="' + btnLabel[1] + '" aria-pressed="' + (nilai === btnLabel[1]) + '"' + disabledAttr + '>' + btnLabel[1] + '</button>' +
             '</div>' +
           '</div>';
         }).join('') + '</div>';
     } else if (question.tipe_soal === 'isian') {
       var existing = typeof selected === 'string' ? selected : '';
-      optionMarkup = '<div class="answer-list isian-list"><input type="text" class="text-input" data-action="latihan-jawab-isian" data-index="' + index + '" value="' + esc(existing) + '" placeholder="Tulis jawabanmu di sini" aria-label="Jawaban isian soal ' + (index + 1) + '"' + disabledAttr + '></div>';
+      optionMarkup = '<div class="answer-list isian-list"><input type="text" class="text-input" data-action="latihan-jawab-isian" data-index="' + index + '" data-qid="' + esc(question.id) + '" value="' + esc(existing) + '" placeholder="Tulis jawabanmu di sini" aria-label="Jawaban isian soal ' + (index + 1) + '"' + disabledAttr + '></div>';
     }
 
     var submitError = state.latihanSubmitError ? '<div class="alert alert-error" role="alert"><strong>Gagal mengumpulkan.</strong><span>' + esc(state.latihanSubmitError) + (locked ? ' Jawaban terkunci dan tersimpan sebagai draft di perangkat ini.' : ' Jawaban tersimpan sebagai draft di perangkat ini.') + '</span>' +
@@ -7286,6 +7382,9 @@
 
   function startLatihanPaket(button) {
     // Fase 2: guard double-klik — satu attempt saja walau jaringan lambat.
+    // Klik basi dari DOM pemilih lama (view sudah pindah ke soal) ditolak:
+    // memulai paket kedua akan menghanguskan attempt pertama di server.
+    if (state.view !== 'latihan-topik') return;
     if (state.latihanStarting) return;
     if (!state.latihanMapel || !state.latihanMode) return;
     var mode = state.latihanMode;
@@ -7346,8 +7445,11 @@
     state.latihanTopikError = '';
     state.latihanStarting = true;
     if (button) setButtonBusy(button, true, 'Menyiapkan latihan...');
+    var latihanReqId = (state.latihanStartSeq || 0) + 1;
+    state.latihanStartSeq = latihanReqId;
     api('latihanGetPaket', state.token, mapel, bab, jumlah, mode, subbab)
       .then(function (res) {
+        if (latihanReqId !== state.latihanStartSeq) return;
         if (!res || !res.ok) {
           state.latihanTopikError = res && res.message ? res.message : 'Gagal memulai latihan.';
           render();
@@ -7382,10 +7484,12 @@
         render();
       })
       .catch(function (err) {
+        if (latihanReqId !== state.latihanStartSeq) return;
         state.latihanTopikError = err && err.message ? err.message : 'Network error';
         render();
       })
       .finally(function () {
+        if (latihanReqId !== state.latihanStartSeq) return;
         state.latihanStarting = false;
         if (button) setButtonBusy(button, false);
       });
@@ -7560,12 +7664,16 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
   }
 
   function startLatihanFollowUp(button) {
+    if (state.view !== 'latihan-hasil') return;
     if (state.latihanFollowUpStarting || !state.latihanHasil) return;
     state.latihanFollowUpStarting = true;
     if (button) setButtonBusy(button, true, 'Memuat...');
     var mapel = state.latihanHasil.mapel;
+    var latihanFollowUpReqId = (state.latihanFollowUpSeq || 0) + 1;
+    state.latihanFollowUpSeq = latihanFollowUpReqId;
     api('latihanFollowUp', state.token, mapel)
       .then(function (res) {
+        if (latihanFollowUpReqId !== state.latihanFollowUpSeq) return;
         if (!res || !res.ok) {
           state.latihanFollowUpError = res && res.message ? res.message : 'Gagal meminta latihan lanjutan.';
           render();
@@ -7920,8 +8028,8 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
         return '<div class="tka-kategori-row">' +
           '<span class="tka-kategori-statement">' + esc(clean) + '</span>' +
           '<div class="tka-kategori-actions">' +
-            '<button type="button" class="btn btn-small' + (answer === btnValue[0] ? ' is-selected' : '') + '" aria-pressed="' + (answer === btnValue[0] ? 'true' : 'false') + '" data-action="tka-jawab-kategori" data-index="' + index + '" data-pos="' + pos + '" data-nilai="' + btnValue[0] + '"' + disabledAttr + '>' + btnValue[0] + '</button>' +
-            '<button type="button" class="btn btn-small' + (answer === btnValue[1] ? ' is-selected' : '') + '" aria-pressed="' + (answer === btnValue[1] ? 'true' : 'false') + '" data-action="tka-jawab-kategori" data-index="' + index + '" data-pos="' + pos + '" data-nilai="' + btnValue[1] + '"' + disabledAttr + '>' + btnValue[1] + '</button>' +
+            '<button type="button" class="btn btn-small' + (answer === btnValue[0] ? ' is-selected' : '') + '" aria-pressed="' + (answer === btnValue[0] ? 'true' : 'false') + '" data-action="tka-jawab-kategori" data-index="' + index + '" data-qid="' + esc(question.id) + '" data-pos="' + pos + '" data-nilai="' + btnValue[0] + '"' + disabledAttr + '>' + btnValue[0] + '</button>' +
+            '<button type="button" class="btn btn-small' + (answer === btnValue[1] ? ' is-selected' : '') + '" aria-pressed="' + (answer === btnValue[1] ? 'true' : 'false') + '" data-action="tka-jawab-kategori" data-index="' + index + '" data-qid="' + esc(question.id) + '" data-pos="' + pos + '" data-nilai="' + btnValue[1] + '"' + disabledAttr + '>' + btnValue[1] + '</button>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -9466,8 +9574,8 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     if (action === 'tka-jawab-kategori') {
       if (!state.tka || state.tka.locked) return;
       const idx = Number(target.getAttribute('data-index'));
+      if (!answerTargetOk(state.tka.questions, idx, target.getAttribute('data-qid'))) return;
       const question = state.tka.questions[idx];
-      if (!question) return;
       const pos = Number(target.getAttribute('data-pos'));
       const nilai = target.getAttribute('data-nilai');
       if (Number.isNaN(pos) || pos < 0 || pos > 2) return;
@@ -9693,7 +9801,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       if (!state.latihan || state.latihan.locked) return;
       var qIndex = Number(target.getAttribute('data-index'));
       var opsiIndex = Number(target.getAttribute('data-opsi'));
-      if (!isNaN(qIndex) && !isNaN(opsiIndex) && state.latihan.questions[qIndex]) {
+      if (!isNaN(qIndex) && !isNaN(opsiIndex) && answerTargetOk(state.latihan.questions, qIndex, target.getAttribute('data-qid'))) {
         var q = state.latihan.questions[qIndex];
         state.latihan.answers[q.id] = opsiIndex;
         saveDraft('latihan');
@@ -9705,7 +9813,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       if (!state.latihan || state.latihan.locked) return;
       var qIndex = Number(target.getAttribute('data-index'));
       var opsiIndex = Number(target.getAttribute('data-opsi'));
-      if (!isNaN(qIndex) && !isNaN(opsiIndex) && state.latihan.questions[qIndex]) {
+      if (!isNaN(qIndex) && !isNaN(opsiIndex) && answerTargetOk(state.latihan.questions, qIndex, target.getAttribute('data-qid'))) {
         var q = state.latihan.questions[qIndex];
         var ans = state.latihan.answers[q.id];
         if (!Array.isArray(ans)) ans = [];
@@ -9726,7 +9834,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       var qIndex = Number(target.getAttribute('data-index'));
       var pos = Number(target.getAttribute('data-pos'));
       var nilai = target.getAttribute('data-nilai');
-      if (!isNaN(qIndex) && !isNaN(pos) && state.latihan.questions[qIndex]) {
+      if (!isNaN(qIndex) && !isNaN(pos) && answerTargetOk(state.latihan.questions, qIndex, target.getAttribute('data-qid'))) {
         var q = state.latihan.questions[qIndex];
         if (!Array.isArray(state.latihan.answers[q.id])) {
           state.latihan.answers[q.id] = [null, null, null];
@@ -9862,6 +9970,8 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
 
   function selectTkaAnswer(questionId, input) {
     if (!state.tka || state.tka.locked) return;
+    // Input basi dari paket lama tidak boleh menulis jawaban ke attempt ini.
+    if (!state.tka.questions.some(function (q) { return q.id === questionId; })) return;
     const opsi = Number(input.getAttribute('data-opsi'));
     if (Number.isNaN(opsi)) return;
     if (input.type === 'checkbox') {
@@ -9925,7 +10035,8 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     var isianInput = event.target.closest ? event.target.closest('[data-action="latihan-jawab-isian"]') : null;
     if (isianInput && state.latihan && !state.latihan.locked) {
       var qIndex = Number(isianInput.getAttribute('data-index'));
-      var q = state.latihan.questions[qIndex];
+      var q = answerTargetOk(state.latihan.questions, qIndex, isianInput.getAttribute('data-qid'))
+        ? state.latihan.questions[qIndex] : null;
       if (q) state.latihan.answers[q.id] = event.target.value;
       saveDraft('latihan');
       var unanswered = latihanUnansweredCount();
