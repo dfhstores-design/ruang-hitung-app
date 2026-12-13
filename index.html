@@ -4058,6 +4058,12 @@
   .section-title-14 { font-size: 14px; font-weight: 700; color: var(--ink); margin: 18px 0 10px; }
   .mapel-grid { display: grid; gap: 12px; }
   .mapel-card { display: flex; align-items: center; gap: 11px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; box-shadow: 0 1px 3px rgba(26,36,33,.06); cursor: pointer; }
+  /* Fase 2: kartu mapel adalah <button> asli (keyboard + screen reader);
+     reset gaya bawaan button supaya tampilan tidak berubah. */
+  button.mapel-card { width: 100%; font: inherit; color: inherit; text-align: left; appearance: none; -webkit-appearance: none; }
+  button.mapel-card:focus-visible { outline: 3px solid var(--accent, #1E5631); outline-offset: 2px; }
+  .draft-strip { flex-wrap: wrap; }
+  .draft-strip .draft-actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .mapel-icon { width: 38px; height: 38px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .mapel-info { flex: 1; }
   .mapel-info strong { font-weight: 700; }
@@ -4198,6 +4204,95 @@
   const LATIHAN_TOPIK_TTL_MS = 30 * 60 * 1000; // tampil dari cache maks. 30 mnt tanpa segarkan
   const LATIHAN_TOPIK_RETRY_MS = 60 * 1000; // jeda minimum antar percobaan muat topik
 
+  // === FASE2-HELPERS-START ===
+  // Helper murni Fase 2 (tanpa DOM): draft jawaban, bedakan error sesi vs
+  // jaringan, target tombol Back, guard sekali-jalan. Diuji harness lokal.
+  var DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+  function isSessionAuthError(message) {
+    return /sesi (tidak ditemukan|tidak valid|berakhir|kedaluwarsa)|silakan masuk kembali/i.test(String(message || ''));
+  }
+  function draftStorageKey(ownerKey, attemptId) {
+    return 'rb_draft_v1:' + String(ownerKey || '') + ':' + String(attemptId || '');
+  }
+  function draftIndexKey(ownerKey) {
+    return 'rb_draft_index_v1:' + String(ownerKey || '');
+  }
+  function isDraftExpired(savedAt, now) {
+    var t = Number(savedAt) || 0;
+    if (!t) return true;
+    return (Number(now) || Date.now()) - t > DRAFT_TTL_MS;
+  }
+  function countDraftAnswered(questions, answers) {
+    if (!Array.isArray(questions) || !answers || typeof answers !== 'object') return 0;
+    var count = 0;
+    questions.forEach(function (q) {
+      var ans = answers[q.id];
+      if (ans == null) return;
+      if (Array.isArray(ans)) {
+        if (ans.length > 0 && !ans.some(function (v) { return v == null; })) count++;
+      } else if (String(ans).trim() !== '') count++;
+    });
+    return count;
+  }
+  function sanitizeDraft(raw, ownerKey, now) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    if (raw.v !== 1) return null;
+    if (raw.jenis !== 'latihan' && raw.jenis !== 'tka') return null;
+    if (!raw.attemptId || typeof raw.attemptId !== 'string') return null;
+    if (!ownerKey || String(raw.ownerKey || '') !== String(ownerKey)) return null;
+    if (!Array.isArray(raw.questions) || !raw.questions.length) return null;
+    if (!raw.answers || typeof raw.answers !== 'object' || Array.isArray(raw.answers)) return null;
+    if (isDraftExpired(raw.savedAt, now)) return null;
+    var index = Math.floor(Number(raw.index) || 0);
+    if (index < 0) index = 0;
+    if (index > raw.questions.length - 1) index = raw.questions.length - 1;
+    raw.index = index;
+    raw.timerEnd = Number(raw.timerEnd) || 0;
+    raw.durasiMenit = Number(raw.durasiMenit) || 0;
+    if (!raw.ragu || typeof raw.ragu !== 'object' || Array.isArray(raw.ragu)) raw.ragu = {};
+    if (!Array.isArray(raw.stimuli)) raw.stimuli = [];
+    raw.locked = !!raw.locked;
+    return raw;
+  }
+  function backTargetFor(view, tentangFrom) {
+    var map = {
+      'latihan': 'latihan-topik',
+      'latihan-topik': 'latihan-mode',
+      'latihan-mode': 'dashboard',
+      'latihan-hasil': 'dashboard',
+      'tka': 'dashboard',
+      'tka-mulai': 'dashboard',
+      'tka-hasil': 'dashboard',
+      'quiz': 'dashboard',
+      'result': 'hasil',
+      'detail': 'dashboard',
+      'hasil': 'dashboard',
+      'profil': 'dashboard',
+      'parent-support': 'dashboard',
+      'teacher-students': 'dashboard',
+      'teacher-questions': 'dashboard',
+      'teacher-settings': 'dashboard',
+      'teacher-packages': 'dashboard',
+      'teacher-reports': 'dashboard',
+      'teacher-teachers': 'dashboard',
+      'teacher-difficult': 'dashboard',
+      'audit': 'dashboard',
+      'live-host': 'dashboard',
+      'live-student': 'dashboard'
+    };
+    if (view === 'tentang') return tentangFrom && tentangFrom !== 'tentang' ? tentangFrom : 'dashboard';
+    return map[view] || null;
+  }
+  function makeOnceGuard() {
+    var busy = false;
+    return {
+      tryAcquire: function () { if (busy) return false; busy = true; return true; },
+      release: function () { busy = false; },
+      isBusy: function () { return busy; }
+    };
+  }
+  // === FASE2-HELPERS-END ===
+
   const storage = {
     get: function (key) {
       try { return window.localStorage.getItem(key); } catch (error) { return null; }
@@ -4251,6 +4346,17 @@
     latihanTopikError: '',
     latihanBabInitialized: false,
     latihanSubmitError: '',
+    // Fase 2: draft jawaban lokal, guard mulai, navigasi Back internal.
+    draftInfo: null,
+    draftCheckedFor: '',
+    latihanStarting: false,
+    latihanFollowUpStarting: false,
+    packageStarting: false,
+    navStack: [],
+    navCurrent: null,
+    navSuppress: false,
+    dashboardRefreshedAt: 0,
+    sessionExpiredSubmit: false,
     latihanFollowUpError: '',
     attemptMode: '',
     questions: [],
@@ -4553,6 +4659,236 @@
     });
   }
 
+  // --- Fase 2: draft jawaban lokal (localStorage per pengguna+attempt) ---
+  // Draft menyimpan soal TANPA kunci jawaban (bentuk yang memang dikirim
+  // server ke klien), jawaban murid, ragu, posisi soal, dan batas waktu.
+  // Kunci penyimpanan memuat identitas pengguna dan isi draft dicek lagi
+  // terhadap pengguna yang sedang masuk, jadi draft tidak bocor antar
+  // pengguna di perangkat yang sama. Draft dibersihkan sesudah kumpul
+  // berhasil, saat attempt selesai/hangus di server, atau lewat 24 jam.
+  function currentUserKey() {
+    var d = state.dashboard;
+    if (!d) return '';
+    return String(d.studentId || d.username || d.studentName || d.name || d.role || '');
+  }
+
+  function draftLabel(draft) {
+    var mapelLabel = ({ mtk: 'Matematika', bi: 'Bahasa Indonesia', ipa: 'IPA', ips: 'IPS', bing: 'Bahasa Inggris', pai: 'PAI', pancasila: 'Pancasila', sbp: 'SBP', inf: 'Informatika', pjk: 'PJOK' })[draft.mapel] || draft.mapel || '';
+    if (draft.jenis === 'tka') return 'Simulasi TKA ' + mapelLabel;
+    return latihanModeLabel(draft.mode) + ' · ' + mapelLabel;
+  }
+
+  function writeDraft(draft) {
+    try {
+      local.set(draftStorageKey(draft.ownerKey, draft.attemptId), JSON.stringify(draft));
+      local.set(draftIndexKey(draft.ownerKey), draft.attemptId);
+      state.draftInfo = draft;
+    } catch (error) { /* penyimpanan penuh/ditolak: sesi tetap jalan di memori */ }
+  }
+
+  function saveDraft(jenis) {
+    var ownerKey = currentUserKey();
+    if (!ownerKey) return;
+    var draft = null;
+    if (jenis === 'latihan' && state.latihan) {
+      var l = state.latihan;
+      draft = {
+        v: 1, jenis: 'latihan', attemptId: l.attemptId, ownerKey: ownerKey,
+        mapel: l.mapel, mode: l.mode, modeAsal: l.modeAsal || '', bab: l.bab || [],
+        subbab: l.subbab || '', jumlah: l.jumlah || (l.questions || []).length,
+        durasiMenit: l.durasiMenit || 0, timerEnd: l.timerEnd || 0,
+        questions: l.questions || [], stimuli: l.stimuli || [],
+        answers: l.answers || {}, ragu: l.ragu || {}, index: l.index || 0,
+        locked: !!l.locked, savedAt: Date.now()
+      };
+    } else if (jenis === 'tka' && state.tka) {
+      var t = state.tka;
+      draft = {
+        v: 1, jenis: 'tka', attemptId: t.attemptId, ownerKey: ownerKey,
+        mapel: t.mapel, mode: t.jenis || 'tka', jenisTka: t.jenis || 'tka',
+        durasiMenit: t.durasiMenit || 0, timerEnd: state.timerEnd || 0,
+        questions: t.questions || [], stimuli: t.stimuli || [],
+        answers: t.answers || {}, ragu: t.ragu || {}, index: t.index || 0,
+        locked: !!t.locked, savedAt: Date.now()
+      };
+    }
+    if (draft && draft.attemptId && draft.questions.length) writeDraft(draft);
+  }
+
+  function saveCurrentDraft() {
+    if (state.view === 'latihan' || state.latihan) saveDraft('latihan');
+    if (state.view === 'tka' || state.tka) saveDraft('tka');
+  }
+
+  function clearDraft(attemptId, ownerKey) {
+    var owner = ownerKey || currentUserKey();
+    var id = attemptId || (state.draftInfo && state.draftInfo.attemptId) || '';
+    if (owner && id) {
+      local.remove(draftStorageKey(owner, id));
+      if (local.get(draftIndexKey(owner)) === id) local.remove(draftIndexKey(owner));
+    }
+    if (state.draftInfo && (!id || state.draftInfo.attemptId === id)) {
+      state.draftInfo = null;
+      state.draftCheckedFor = '';
+    }
+  }
+
+  function cleanupExpiredDrafts() {
+    try {
+      var keys = [];
+      for (var i = 0; i < window.localStorage.length; i++) keys.push(window.localStorage.key(i));
+      keys.forEach(function (key) {
+        if (!key || key.indexOf('rb_draft_v1:') !== 0) return;
+        try {
+          var parsed = JSON.parse(window.localStorage.getItem(key) || 'null');
+          if (!parsed || isDraftExpired(parsed.savedAt, Date.now())) window.localStorage.removeItem(key);
+        } catch (error) { window.localStorage.removeItem(key); }
+      });
+    } catch (error) { /* abaikan */ }
+  }
+
+  function loadDraftForCurrentUser() {
+    cleanupExpiredDrafts();
+    var ownerKey = currentUserKey();
+    if (!ownerKey || !state.dashboard || state.dashboard.role !== 'student') {
+      state.draftInfo = null;
+      return null;
+    }
+    var attemptId = local.get(draftIndexKey(ownerKey));
+    if (!attemptId) { state.draftInfo = null; return null; }
+    var parsed = null;
+    try { parsed = JSON.parse(local.get(draftStorageKey(ownerKey, attemptId)) || 'null'); } catch (error) { parsed = null; }
+    var draft = sanitizeDraft(parsed, ownerKey, Date.now());
+    if (!draft) {
+      clearDraft(attemptId, ownerKey);
+      return null;
+    }
+    state.draftInfo = draft;
+    return draft;
+  }
+
+  // Verifikasi draft ke server (status attempt + batas waktu otoritatif).
+  // Gagal jaringan TIDAK menghapus draft: pemulihan offline tetap ditawarkan,
+  // submit nanti yang menentukan diterima/ditolak server.
+  function verifyDraftWithServer() {
+    var draft = state.draftInfo;
+    if (!draft || !state.token) return;
+    if (state.draftCheckedFor === draft.attemptId) return;
+    state.draftCheckedFor = draft.attemptId;
+    api('cekAttemptDraft', state.token, draft.attemptId).then(function (res) {
+      if (!state.draftInfo || state.draftInfo.attemptId !== draft.attemptId) return;
+      if (!res || res.status !== 'berjalan') {
+        clearDraft(draft.attemptId, draft.ownerKey);
+        if (state.view === 'dashboard') render();
+        return;
+      }
+      if (res.batasPada) {
+        draft.timerEnd = Number(res.batasPada) || draft.timerEnd;
+        draft.durasiMenit = Number(res.durasiMenit) || draft.durasiMenit;
+        writeDraft(draft);
+        if (state.view === 'dashboard') render();
+      }
+    }).catch(function () { /* offline/sesi: draft dipertahankan */ });
+  }
+
+  function maybeOfferDraft() {
+    var draft = loadDraftForCurrentUser();
+    if (draft) verifyDraftWithServer();
+    return draft;
+  }
+
+  function restoreDraft() {
+    var draft = state.draftInfo || loadDraftForCurrentUser();
+    if (!draft) { showToast('Draft sesi tidak ditemukan.', 'error'); return; }
+    var deadlinePassed = !!(draft.timerEnd && draft.timerEnd <= Date.now());
+    if (draft.jenis === 'latihan') {
+      state.latihan = {
+        attemptId: draft.attemptId, mapel: draft.mapel, mode: draft.mode,
+        modeAsal: draft.modeAsal || '', bab: draft.bab || [], jumlah: draft.jumlah,
+        subbab: draft.subbab || '', questions: draft.questions, stimuli: draft.stimuli,
+        answers: draft.answers || {}, ragu: draft.ragu || {}, index: draft.index || 0,
+        kurang: false, durasiMenit: draft.durasiMenit || 0, timerEnd: draft.timerEnd || 0,
+        locked: !!draft.locked || deadlinePassed
+      };
+      state.latihanSubmitError = '';
+      state.latihanMapel = draft.mapel;
+      state.latihanMode = draft.mode === 'followup' ? (draft.modeAsal || 'latihan') : draft.mode;
+      state.view = 'latihan';
+      render();
+      if (deadlinePassed) submitLatihan('timeout');
+    } else {
+      state.tka = {
+        attemptId: draft.attemptId, mapel: draft.mapel, jenis: draft.jenisTka || 'tka',
+        durasiMenit: draft.durasiMenit || 75, totalSoal: draft.questions.length,
+        stimuli: draft.stimuli, questions: draft.questions,
+        answers: draft.answers || {}, ragu: draft.ragu || {}, index: draft.index || 0,
+        locked: !!draft.locked || deadlinePassed
+      };
+      state.timerEnd = draft.timerEnd || (Date.now() + (draft.durasiMenit || 75) * 60000);
+      state.tkaSubmitError = '';
+      state.view = 'tka';
+      render();
+      startTkaTimer();
+      if (deadlinePassed) submitTka('timeout');
+    }
+    showToast('Sesi dipulihkan. Jawabanmu tetap tersimpan.', 'success');
+  }
+
+  function discardDraft() {
+    var draft = state.draftInfo;
+    if (!draft) return;
+    confirmDialog({
+      title: 'Buang draft sesi ini?',
+      message: 'Jawaban tersimpan untuk ' + draftLabel(draft) + ' akan dihapus dari perangkat ini dan sesi tidak bisa dilanjutkan dari draft.',
+      confirmLabel: 'Ya, buang draft',
+      cancelLabel: 'Batal',
+      danger: true
+    }).then(function (confirmed) {
+      if (!confirmed) return;
+      if (state.latihan && state.latihan.attemptId === draft.attemptId) { stopLatihanTimer(); state.latihan = null; }
+      if (state.tka && state.tka.attemptId === draft.attemptId) {
+        if (state.timerId) { window.clearInterval(state.timerId); state.timerId = null; }
+        state.tka = null;
+      }
+      clearDraft(draft.attemptId, draft.ownerKey);
+      state.view = 'dashboard';
+      render();
+      showToast('Draft dibuang.', 'info');
+    });
+  }
+
+  function draftBannerMarkup() {
+    var draft = state.draftInfo;
+    if (!draft) return '';
+    // Sesi yang sama masih hidup di memori: kartu "lanjutkan" yang ada cukup.
+    if (state.latihan && state.latihan.attemptId === draft.attemptId) return '';
+    if (state.tka && state.tka.attemptId === draft.attemptId) return '';
+    var answered = countDraftAnswered(draft.questions, draft.answers);
+    var expired = !!(draft.timerEnd && draft.timerEnd <= Date.now());
+    return '<section aria-labelledby="draft-title" style="margin-bottom:18px"><h2 class="section-title-14" id="draft-title">Sesi belum selesai</h2>' +
+      '<div class="active-strip draft-strip"><div><strong>' + esc(draftLabel(draft)) + '</strong>' +
+      '<p>' + answered + ' dari ' + draft.questions.length + ' soal terjawab · tersimpan ' + esc(formatDateTime(new Date(draft.savedAt).toISOString())) +
+      (expired ? ' · waktu sudah habis, jawaban terkunci dan akan dikumpulkan' : '') + '</p></div>' +
+      '<div class="draft-actions"><button type="button" class="btn btn-primary btn-small" data-action="draft-lanjutkan">Lanjutkan sesi</button>' +
+      '<button type="button" class="btn btn-ghost btn-small" data-action="draft-buang">Buang draft</button></div>' +
+      '</div></section>';
+  }
+
+  // Fase 2: segarkan dashboard di latar (sesudah kumpul / buka tab) supaya
+  // Hasil & Beranda menampilkan sesi baru tanpa reload manual. Throttle 15 dtk.
+  function refreshDashboardInBackground(force) {
+    if (!state.token) return;
+    var now = Date.now();
+    if (!force && state.dashboardRefreshedAt && now - state.dashboardRefreshedAt < 15000) return;
+    state.dashboardRefreshedAt = now;
+    api('getDashboard', state.token).then(function (data) {
+      state.dashboard = data;
+      state.role = data.role;
+      maybeOfferDraft();
+      if (['dashboard', 'hasil', 'profil', 'latihan-hasil', 'tka-hasil', 'result'].indexOf(state.view) !== -1) render();
+    }).catch(function () { /* diam: data lama tetap tampil */ });
+  }
+
   function focusMain() {
     const main = document.getElementById('main');
     if (main) main.focus({ preventScroll: true });
@@ -4672,7 +5008,44 @@
     return '<span class="mode-tag exam">Ujian</span>';
   }
 
+  // Fase 2: navigasi Back internal. Setiap ganti view dicatat; Back
+  // browser/Android dipetakan ke view sebelumnya di dalam aplikasi
+  // (popstate di bawah), bukan keluar aplikasi. pushState dibungkus
+  // try/catch: di iframe GAS sebagian sandbox menolaknya — bila ditolak,
+  // tumpukan internal tetap ada dan aplikasi tidak rusak (Back fisik di
+  // sana mungkin tetap keluar; di Pages jalur ini penuh).
+  function pushHistoryView(view, replace) {
+    try {
+      if (!window.history) return;
+      if (replace && window.history.replaceState) {
+        window.history.replaceState({ rbView: view }, '', window.location.href);
+      } else if (window.history.pushState) {
+        window.history.pushState({ rbView: view }, '', window.location.href);
+      }
+    } catch (error) { /* sandbox GAS: abaikan */ }
+  }
+
+  function trackNavigation() {
+    var view = state.view;
+    if (view === state.navCurrent) return;
+    var prev = state.navCurrent;
+    if (!state.navSuppress && prev && prev !== 'boot') state.navStack.push(prev);
+    state.navSuppress = false;
+    state.navCurrent = view;
+    // Akar navigasi: Back dari sini wajar keluar / tidak kembali ke login.
+    if (view === 'dashboard' || view === 'login') state.navStack = [];
+    // Sesudah kumpul, Back tidak boleh kembali ke soal yang sudah selesai.
+    if (view === 'latihan-hasil' || view === 'tka-hasil' || view === 'result') state.navStack = ['dashboard'];
+    if (prev) {
+      var tabRoots = ['dashboard', 'hasil', 'profil', 'latihan-mode', 'login', 'boot'];
+      var replace = tabRoots.indexOf(view) !== -1 && tabRoots.indexOf(prev) !== -1;
+      pushHistoryView(view, replace);
+    }
+    try { window.scrollTo(0, 0); } catch (error) { /* abaikan */ }
+  }
+
   function render() {
+    trackNavigation();
     applyTheme(state.themePref);
     document.body.classList.toggle('is-quiz', state.view === 'quiz' || state.view === 'tka' || state.view === 'latihan');
     if (state.view === 'boot') return renderBoot();
@@ -4799,6 +5172,9 @@
     // Fase 1: topik semua mapel satu panggilan (latihanGetTopikSemua) +
     // cache localStorage; cache tampil dulu, segarkan di latar bila basi.
     ensureLatihanTopik();
+    // Fase 2: tawarkan pemulihan draft sesi yang terputus (reload/putus).
+    if (!state.draftInfo) loadDraftForCurrentUser();
+    if (state.draftInfo) verifyDraftWithServer();
 
     // Header sapaan
     const firstName = (data.studentName || '').split(' ')[0];
@@ -4850,6 +5226,7 @@
       '</div>' +
       '<div class="dashboard-main">' +
         (activeMarkup ? '<div style="margin-bottom:18px">' + activeMarkup + '</div>' : '') +
+        draftBannerMarkup() +
         '<section class="target-card" aria-label="Target Persiapan TKA">' +
           '<h2>🎯 Target: Persiapan TKA</h2>' +
           '<p class="target-sub">29 Maret – 1 April</p>' +
@@ -5025,11 +5402,11 @@
       const sub = hasTopik ? babCount + ' bab' : 'belum dimulai';
       const chipClass = hasTopik ? 'chip-lanjut' : 'chip-mulai';
       const chipText = hasTopik ? 'Lanjut' : 'Mulai';
-      return '<div class="mapel-card" data-action="latihan-pilih-mapel" data-mapel="' + m.code + '">' +
-        '<div class="mapel-icon" style="background:' + m.tile + ';color:' + m.ink + '">' + getMapelIcon(m.code) + '</div>' +
-        '<div class="mapel-info"><strong>' + m.name + '</strong><span>' + sub + '</span></div>' +
+      return '<button type="button" class="mapel-card" data-action="latihan-pilih-mapel" data-mapel="' + m.code + '" aria-label="Latihan ' + m.name + ', ' + sub + '">' +
+        '<span class="mapel-icon" style="background:' + m.tile + ';color:' + m.ink + '" aria-hidden="true">' + getMapelIcon(m.code) + '</span>' +
+        '<span class="mapel-info"><strong>' + m.name + '</strong><span>' + sub + '</span></span>' +
         '<span class="mapel-chip ' + chipClass + '">' + chipText + '</span>' +
-      '</div>';
+      '</button>';
     }).join('') + '</div>';
   }
 
@@ -6755,6 +7132,11 @@
       updateLatihanTimerDisplay();
       if (latihanRemainingSeconds() <= 0) {
         stopLatihanTimer();
+        // Fase 2: sesudah deadline jawaban terkunci, termasuk bila
+        // pengumpulan gagal jaringan dan harus dicoba lagi.
+        if (state.latihan) state.latihan.locked = true;
+        saveDraft('latihan');
+        if (state.view === 'latihan') render();
         submitLatihan('timeout');
       }
     }, 1000);
@@ -6787,6 +7169,8 @@
     var stimulus = question.stimulus_id ? latihan.stimuli.find(function (s) { return s.id === question.stimulus_id; }) : null;
     var stimulusMarkup = stimulus ? '<div class="tka-stimulus"><h2>' + (latihan.mapel === 'bi' ? 'Bacaan' : 'Data') + '</h2><p>' + stimulusText(stimulus.isi) + '</p></div>' : '';
     var ragu = !!latihan.ragu[question.id];
+    var locked = !!latihan.locked;
+    var disabledAttr = locked ? ' disabled' : '';
 
     var optionMarkup = '';
     if (question.tipe_soal === 'pg') {
@@ -6794,7 +7178,7 @@
         question.opsi.map(function (opsi, opsiIndex) {
           var isSel = selected === opsiIndex;
           return '<label class="answer-option' + (isSel ? ' is-selected' : '') + '">' +
-            '<input type="radio" name="latihan-answer" data-action="latihan-jawab-pg" data-index="' + index + '" data-opsi="' + opsiIndex + '"' + (isSel ? ' checked' : '') + '>' +
+            '<input type="radio" name="latihan-answer" data-action="latihan-jawab-pg" data-index="' + index + '" data-opsi="' + opsiIndex + '"' + (isSel ? ' checked' : '') + disabledAttr + '>' +
             '<span class="option-letter">' + String.fromCharCode(65 + opsiIndex) + '</span>' +
             '<span class="option-text">' + esc(opsi) + '</span>' +
           '</label>';
@@ -6805,7 +7189,7 @@
           var arr = Array.isArray(selected) ? selected : [];
           var isSel = arr.indexOf(opsiIndex) !== -1;
           return '<label class="answer-option' + (isSel ? ' is-selected' : '') + '">' +
-            '<input type="checkbox" data-action="latihan-jawab-mcma" data-index="' + index + '" data-opsi="' + opsiIndex + '"' + (isSel ? ' checked' : '') + '>' +
+            '<input type="checkbox" data-action="latihan-jawab-mcma" data-index="' + index + '" data-opsi="' + opsiIndex + '"' + (isSel ? ' checked' : '') + disabledAttr + '>' +
             '<span class="option-letter">' + String.fromCharCode(65 + opsiIndex) + '</span>' +
             '<span class="option-text">' + esc(opsi) + '</span>' +
           '</label>';
@@ -6826,17 +7210,21 @@
           return '<div class="tka-kategori-row">' +
             '<span class="kategori-label">' + esc(cleanOpsi(opsi)) + '</span>' +
             '<div class="kategori-actions">' +
-              '<button type="button" class="btn btn-small' + (nilai === btnLabel[0] ? ' is-selected' : '') + '" data-action="latihan-jawab-kategori" data-index="' + index + '" data-pos="' + opsiIndex + '" data-nilai="' + btnLabel[0] + '" aria-pressed="' + (nilai === btnLabel[0]) + '">' + btnLabel[0] + '</button>' +
-              '<button type="button" class="btn btn-small' + (nilai === btnLabel[1] ? ' is-selected' : '') + '" data-action="latihan-jawab-kategori" data-index="' + index + '" data-pos="' + opsiIndex + '" data-nilai="' + btnLabel[1] + '" aria-pressed="' + (nilai === btnLabel[1]) + '">' + btnLabel[1] + '</button>' +
+              '<button type="button" class="btn btn-small' + (nilai === btnLabel[0] ? ' is-selected' : '') + '" data-action="latihan-jawab-kategori" data-index="' + index + '" data-pos="' + opsiIndex + '" data-nilai="' + btnLabel[0] + '" aria-pressed="' + (nilai === btnLabel[0]) + '"' + disabledAttr + '>' + btnLabel[0] + '</button>' +
+              '<button type="button" class="btn btn-small' + (nilai === btnLabel[1] ? ' is-selected' : '') + '" data-action="latihan-jawab-kategori" data-index="' + index + '" data-pos="' + opsiIndex + '" data-nilai="' + btnLabel[1] + '" aria-pressed="' + (nilai === btnLabel[1]) + '"' + disabledAttr + '>' + btnLabel[1] + '</button>' +
             '</div>' +
           '</div>';
         }).join('') + '</div>';
     } else if (question.tipe_soal === 'isian') {
       var existing = typeof selected === 'string' ? selected : '';
-      optionMarkup = '<div class="answer-list isian-list"><input type="text" class="text-input" data-action="latihan-jawab-isian" data-index="' + index + '" value="' + esc(existing) + '" placeholder="Tulis jawabanmu di sini"></div>';
+      optionMarkup = '<div class="answer-list isian-list"><input type="text" class="text-input" data-action="latihan-jawab-isian" data-index="' + index + '" value="' + esc(existing) + '" placeholder="Tulis jawabanmu di sini" aria-label="Jawaban isian soal ' + (index + 1) + '"' + disabledAttr + '></div>';
     }
 
-    var submitError = state.latihanSubmitError ? '<div class="alert alert-error" role="alert"><strong>Gagal mengumpulkan.</strong><span>' + esc(state.latihanSubmitError) + '</span><button type="button" class="btn btn-primary" data-action="latihan-kumpul">Coba lagi</button></div>' : '';
+    var submitError = state.latihanSubmitError ? '<div class="alert alert-error" role="alert"><strong>Gagal mengumpulkan.</strong><span>' + esc(state.latihanSubmitError) + (locked ? ' Jawaban terkunci dan tersimpan sebagai draft di perangkat ini.' : ' Jawaban tersimpan sebagai draft di perangkat ini.') + '</span>' +
+      (state.sessionExpiredSubmit
+        ? '<button type="button" class="btn btn-primary" data-action="draft-login-ulang">Masuk kembali</button>'
+        : '<button type="button" class="btn btn-primary" data-action="latihan-kumpul">Coba kumpulkan lagi</button>') +
+      '<button type="button" class="btn btn-ghost" data-action="draft-buang">Buang draft</button></div>' : '';
 
     var mapButtons = questions.map(function (q, i) {
       var answered = false;
@@ -6877,7 +7265,7 @@
         '</article>' +
         '<div class="quiz-footer">' +
           '<div class="quiz-footer-group"><button type="button" class="btn btn-ghost btn-small" data-action="latihan-kembali-dashboard">Keluar</button><button type="button" class="btn btn-secondary btn-small" data-action="latihan-buka-peta">Daftar soal</button></div>' +
-          '<div class="quiz-footer-group"><button type="button" class="btn btn-secondary" data-action="latihan-sebelum"' + (isFirst ? ' disabled' : '') + '>Sebelumnya</button><button type="button" class="btn btn-secondary" data-action="latihan-ragu">Ragu-ragu</button>' +
+          '<div class="quiz-footer-group"><button type="button" class="btn btn-secondary" data-action="latihan-sebelum"' + (isFirst ? ' disabled' : '') + '>Sebelumnya</button><button type="button" class="btn btn-secondary" data-action="latihan-ragu"' + disabledAttr + '>Ragu-ragu</button>' +
             (isLast ? '<button type="button" class="btn btn-primary" data-action="latihan-kumpul">Kumpulkan jawaban</button>' : '<button type="button" class="btn btn-primary" data-action="latihan-berikut">Berikutnya</button>') +
           '</div>' +
         '</div>' +
@@ -6888,9 +7276,17 @@
     startLatihanTimer();
     updateLatihanTimerDisplay();
     focusMain();
+    // Fase 2: soal baru mulai dari atas (scroll tidak tertinggal di stimulus).
+    var scrollKey = 'latihan:' + latihan.attemptId + ':' + index;
+    if (state._scrollKey !== scrollKey) {
+      state._scrollKey = scrollKey;
+      try { window.scrollTo(0, 0); } catch (error) { /* abaikan */ }
+    }
   }
 
-  function startLatihanPaket() {
+  function startLatihanPaket(button) {
+    // Fase 2: guard double-klik — satu attempt saja walau jaringan lambat.
+    if (state.latihanStarting) return;
     if (!state.latihanMapel || !state.latihanMode) return;
     var mode = state.latihanMode;
     var mapel = state.latihanMapel;
@@ -6948,6 +7344,8 @@
       }
     }
     state.latihanTopikError = '';
+    state.latihanStarting = true;
+    if (button) setButtonBusy(button, true, 'Menyiapkan latihan...');
     api('latihanGetPaket', state.token, mapel, bab, jumlah, mode, subbab)
       .then(function (res) {
         if (!res || !res.ok) {
@@ -6971,14 +7369,25 @@
           index: 0,
           kurang: !!res.kurang,
           durasiMenit: durasiMenit,
-          timerEnd: durasiMenit > 0 ? Date.now() + durasiMenit * 60000 : 0
+          timerEnd: durasiMenit > 0 ? Date.now() + durasiMenit * 60000 : 0,
+          locked: false
         };
+        // Paket baru menghanguskan attempt lama di server: draft lama dibuang.
+        if (state.draftInfo && state.draftInfo.attemptId !== state.latihan.attemptId) {
+          clearDraft(state.draftInfo.attemptId, state.draftInfo.ownerKey);
+        }
+        state.sessionExpiredSubmit = false;
+        saveDraft('latihan');
         state.view = 'latihan';
         render();
       })
       .catch(function (err) {
         state.latihanTopikError = err && err.message ? err.message : 'Network error';
         render();
+      })
+      .finally(function () {
+        state.latihanStarting = false;
+        if (button) setButtonBusy(button, false);
       });
   }
 
@@ -6988,14 +7397,18 @@
     var unanswered = latihanUnansweredCount();
     var proceed = function () {
       state.submitting = true;
+      if (reason === 'timeout' && state.latihan) state.latihan.locked = true;
+      saveDraft('latihan');
       var btn = document.querySelector('[data-action="latihan-kumpul"]');
-      if (btn) setButtonBusy(btn, true);
+      if (btn) setButtonBusy(btn, true, 'Mengumpulkan...');
       api('latihanSubmit', state.token, state.latihan.attemptId, state.latihan.answers)
         .then(function (res) {
           state.submitting = false;
           if (btn) setButtonBusy(btn, false);
           if (!res || !res.ok) {
+            state.sessionExpiredSubmit = isSessionAuthError(res && res.message);
             state.latihanSubmitError = res && res.message ? res.message : 'Gagal mengumpulkan latihan.';
+            saveDraft('latihan');
             render();
             return;
           }
@@ -7033,15 +7446,25 @@
             attemptId: state.latihan.attemptId
           };
           stopLatihanTimer();
+          clearDraft(state.latihan.attemptId);
           state.latihan = null;
           state.latihanSubmitError = '';
+          state.sessionExpiredSubmit = false;
           state.view = 'latihan-hasil';
           render();
+          refreshDashboardInBackground(true);
         })
         .catch(function (err) {
           state.submitting = false;
           if (btn) setButtonBusy(btn, false);
-          state.latihanSubmitError = err && err.message ? err.message : 'Network error';
+          // Fase 2: gagal jaringan/sesi berakhir tidak menghapus jawaban.
+          // Draft tetap ada; bila sesi berakhir, jalan masuk kembali
+          // ditawarkan dan draft dilanjutkan sesudah login.
+          state.sessionExpiredSubmit = isSessionAuthError(err && err.message);
+          state.latihanSubmitError = state.sessionExpiredSubmit
+            ? 'Sesi masuk berakhir. Jawabanmu aman tersimpan sebagai draft — masuk kembali untuk melanjutkan atau mengumpulkan.'
+            : (err && err.message ? err.message : 'Tidak bisa terhubung ke server. Periksa internet lalu coba kumpulkan lagi.');
+          saveDraft('latihan');
           render();
         });
     };
@@ -7136,8 +7559,10 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     focusMain();
   }
 
-  function startLatihanFollowUp() {
-    if (!state.latihanHasil) return;
+  function startLatihanFollowUp(button) {
+    if (state.latihanFollowUpStarting || !state.latihanHasil) return;
+    state.latihanFollowUpStarting = true;
+    if (button) setButtonBusy(button, true, 'Memuat...');
     var mapel = state.latihanHasil.mapel;
     api('latihanFollowUp', state.token, mapel)
       .then(function (res) {
@@ -7167,12 +7592,18 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
         };
         state.latihanHasil = null;
         state.latihanFollowUpError = '';
+        state.sessionExpiredSubmit = false;
+        saveDraft('latihan');
         state.view = 'latihan';
         render();
       })
       .catch(function (err) {
         state.latihanFollowUpError = err && err.message ? err.message : 'Network error';
         render();
+      })
+      .finally(function () {
+        state.latihanFollowUpStarting = false;
+        if (button) setButtonBusy(button, false);
       });
   }
 
@@ -7302,7 +7733,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
         '<div class="page-kicker"><span class="number">TKA</span><span>Simulasi TKA</span></div>' +
         '<h1>Simulasi TKA — ' + mapelLabel + '</h1>' +
         '<p>30 soal · 75 menit · Pembahasan terbuka setelah dikumpulkan.</p>' +
-        '<p class="start-warning">Jangan muat ulang halaman saat mengerjakan — paket yang ditinggalkan akan hangus dan harus minta paket baru.</p>' +
+        '<p class="start-warning">Jawaban tersimpan otomatis di perangkat ini. Bila halaman termuat ulang, sesi bisa dilanjutkan dari Beranda selama waktunya belum habis.</p>' +
         errorMarkup +
         '<div class="modal-actions"><button type="button" class="btn btn-primary" data-action="tka-mulai-paket">Mulai simulasi</button><button type="button" class="btn btn-ghost" data-action="tka-kembali-dashboard">Kembali</button></div>' +
       '</div>' +
@@ -7334,9 +7765,15 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
         questions: data.questions || [],
         answers: {},
         ragu: {},
-        index: 0
+        index: 0,
+        locked: false
       };
       state.timerEnd = Date.now() + data.durasiMenit * 60000;
+      if (state.draftInfo && state.draftInfo.attemptId !== state.tka.attemptId) {
+        clearDraft(state.draftInfo.attemptId, state.draftInfo.ownerKey);
+      }
+      state.sessionExpiredSubmit = false;
+      saveDraft('tka');
       state.view = 'tka';
       render();
       startTkaTimer();
@@ -7364,6 +7801,10 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       if (remainingSeconds() <= 0) {
         window.clearInterval(state.timerId);
         state.timerId = null;
+        // Fase 2: kunci jawaban sesudah deadline, juga saat kumpul gagal.
+        if (state.tka) state.tka.locked = true;
+        saveDraft('tka');
+        if (state.view === 'tka') render();
         submitTka('timeout');
       }
     }, 1000);
@@ -7398,7 +7839,9 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     const isLast = index === questions.length - 1;
     const mapelLabelMap = { mtk: 'Matematika', bi: 'Bahasa Indonesia', ipa: 'IPA', ips: 'IPS', bing: 'Bahasa Inggris', pai: 'PAI' };
     const mapelLabel = mapelLabelMap[tka.mapel] || '';
-    const optionMarkup = renderTkaQuestionInput(question, index, selected);
+    const locked = !!tka.locked;
+    const disabledAttr = locked ? ' disabled' : '';
+    const optionMarkup = renderTkaQuestionInput(question, index, selected, locked);
     const stimulus = question.stimulus_id ? tka.stimuli.find(function (s) { return s.id === question.stimulus_id; }) : null;
     const stimulusMarkup = stimulus ? '<div class="tka-stimulus"><h2>' + (tka.mapel === 'bi' ? 'Bacaan' : 'Data') + '</h2><p>' + stimulusText(stimulus.isi) + '</p></div>' : '';
     const ragu = !!tka.ragu[question.id];
@@ -7407,7 +7850,11 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       return '<button type="button" class="map-button' + (answered ? ' is-answered' : '') + (i === index ? ' is-current' : '') + (tka.ragu[q.id] ? ' is-ragu' : '') + '" data-action="tka-pindah" data-index="' + i + '">' + (i + 1) + '</button>';
     }).join('');
 
-    const submitError = state.tkaSubmitError ? '<div class="alert alert-error" role="alert"><strong>Gagal mengumpulkan.</strong><span>' + esc(state.tkaSubmitError) + '</span><button type="button" class="btn btn-primary" data-action="tka-kumpul">Coba lagi</button></div>' : '';
+    const submitError = state.tkaSubmitError ? '<div class="alert alert-error" role="alert"><strong>Gagal mengumpulkan.</strong><span>' + esc(state.tkaSubmitError) + (locked ? ' Jawaban terkunci dan tersimpan sebagai draft di perangkat ini.' : ' Jawaban tersimpan sebagai draft di perangkat ini.') + '</span>' +
+      (state.sessionExpiredSubmit
+        ? '<button type="button" class="btn btn-primary" data-action="draft-login-ulang">Masuk kembali</button>'
+        : '<button type="button" class="btn btn-primary" data-action="tka-kumpul">Coba kumpulkan lagi</button>') +
+      '<button type="button" class="btn btn-ghost" data-action="draft-buang">Buang draft</button></div>' : '';
 
     const questionMeta = '<span class="question-number">Soal ' + (index + 1) + '</span><span>' + esc(question.indikator_tka || '') + (question.level ? ' · ' + esc(question.level) : '') + '</span>';
     const tipeLabel = question.tipe_soal === 'mcma' ? 'Pilih semua yang benar.' : question.tipe_soal === 'kategori' ? 'Tentukan pernyataan berikut.' : 'Pilih satu jawaban.';
@@ -7434,7 +7881,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
         '</article>' +
         '<div class="quiz-footer">' +
           '<div class="quiz-footer-group"><button type="button" class="btn btn-ghost btn-small" data-action="tka-kembali-dashboard">Keluar</button><button type="button" class="btn btn-secondary btn-small" data-action="tka-buka-peta">Daftar soal</button></div>' +
-          '<div class="quiz-footer-group"><button type="button" class="btn btn-secondary" data-action="tka-sebelum"' + (isFirst ? ' disabled' : '') + '>Sebelumnya</button><button type="button" class="btn btn-secondary" data-action="tka-ragu">Ragu-ragu</button>' +
+          '<div class="quiz-footer-group"><button type="button" class="btn btn-secondary" data-action="tka-sebelum"' + (isFirst ? ' disabled' : '') + '>Sebelumnya</button><button type="button" class="btn btn-secondary" data-action="tka-ragu"' + disabledAttr + '>Ragu-ragu</button>' +
             (isLast ? '<button type="button" class="btn btn-primary" data-action="tka-kumpul">Kumpulkan jawaban</button>' : '<button type="button" class="btn btn-primary" data-action="tka-berikut">Berikutnya</button>') +
           '</div>' +
         '</div>' +
@@ -7445,14 +7892,20 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     startTkaTimer();
     updateTimerDisplay();
     focusMain();
+    var scrollKey = 'tka:' + tka.attemptId + ':' + index;
+    if (state._scrollKey !== scrollKey) {
+      state._scrollKey = scrollKey;
+      try { window.scrollTo(0, 0); } catch (error) { /* abaikan */ }
+    }
   }
 
-  function renderTkaQuestionInput(question, index, selected) {
+  function renderTkaQuestionInput(question, index, selected, locked) {
+    const disabledAttr = locked ? ' disabled' : '';
     if (question.tipe_soal === 'mcma') {
       const options = question.opsi.map(function (option, optionIndex) {
         const isSelected = Array.isArray(selected) && selected.indexOf(optionIndex) !== -1;
         return '<label class="answer-option' + (isSelected ? ' is-selected' : '') + '">' +
-          '<input type="checkbox" name="tka-mcma-' + esc(question.id) + '" data-tka-answer="' + esc(question.id) + '" data-opsi="' + optionIndex + '"' + (isSelected ? ' checked' : '') + '>' +
+          '<input type="checkbox" name="tka-mcma-' + esc(question.id) + '" data-tka-answer="' + esc(question.id) + '" data-opsi="' + optionIndex + '"' + (isSelected ? ' checked' : '') + disabledAttr + '>' +
           '<span class="option-letter">' + String.fromCharCode(65 + optionIndex) + '</span>' +
           '<span class="option-text">' + esc(option) + '</span>' +
         '</label>';
@@ -7467,8 +7920,8 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
         return '<div class="tka-kategori-row">' +
           '<span class="tka-kategori-statement">' + esc(clean) + '</span>' +
           '<div class="tka-kategori-actions">' +
-            '<button type="button" class="btn btn-small' + (answer === btnValue[0] ? ' is-selected' : '') + '" aria-pressed="' + (answer === btnValue[0] ? 'true' : 'false') + '" data-action="tka-jawab-kategori" data-index="' + index + '" data-pos="' + pos + '" data-nilai="' + btnValue[0] + '">' + btnValue[0] + '</button>' +
-            '<button type="button" class="btn btn-small' + (answer === btnValue[1] ? ' is-selected' : '') + '" aria-pressed="' + (answer === btnValue[1] ? 'true' : 'false') + '" data-action="tka-jawab-kategori" data-index="' + index + '" data-pos="' + pos + '" data-nilai="' + btnValue[1] + '">' + btnValue[1] + '</button>' +
+            '<button type="button" class="btn btn-small' + (answer === btnValue[0] ? ' is-selected' : '') + '" aria-pressed="' + (answer === btnValue[0] ? 'true' : 'false') + '" data-action="tka-jawab-kategori" data-index="' + index + '" data-pos="' + pos + '" data-nilai="' + btnValue[0] + '"' + disabledAttr + '>' + btnValue[0] + '</button>' +
+            '<button type="button" class="btn btn-small' + (answer === btnValue[1] ? ' is-selected' : '') + '" aria-pressed="' + (answer === btnValue[1] ? 'true' : 'false') + '" data-action="tka-jawab-kategori" data-index="' + index + '" data-pos="' + pos + '" data-nilai="' + btnValue[1] + '"' + disabledAttr + '>' + btnValue[1] + '</button>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -7478,7 +7931,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       const options = question.opsi.map(function (option, optionIndex) {
         const isSelected = selected === optionIndex;
         return '<label class="answer-option' + (isSelected ? ' is-selected' : '') + '">' +
-          '<input type="radio" name="tka-pg-' + esc(question.id) + '" value="' + optionIndex + '" data-tka-answer="' + esc(question.id) + '" data-opsi="' + optionIndex + '"' + (isSelected ? ' checked' : '') + '>' +
+          '<input type="radio" name="tka-pg-' + esc(question.id) + '" value="' + optionIndex + '" data-tka-answer="' + esc(question.id) + '" data-opsi="' + optionIndex + '"' + (isSelected ? ' checked' : '') + disabledAttr + '>' +
           '<span class="option-letter">' + String.fromCharCode(65 + optionIndex) + '</span>' +
           '<span class="option-text">' + esc(option) + '</span>' +
         '</label>';
@@ -7503,11 +7956,13 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       state.dashboard = data;
       state.role = data.role;
       state.linkedStudents = null;
+      state.dashboardRefreshedAt = Date.now();
+      maybeOfferDraft();
       state.view = opts.view || 'dashboard';
       render();
       return data;
     }).catch(function (error) {
-      if (/sesi/i.test(error.message)) {
+      if (isSessionAuthError(error.message)) {
         clearSession();
         state.loginMessage = 'Sesi berakhir. Masuk kembali dengan nama pengguna dan password.';
         state.view = 'login';
@@ -7536,12 +7991,23 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     api('getDashboard', state.token).then(function (data) {
       state.dashboard = data;
       state.role = data.role;
+      state.dashboardRefreshedAt = Date.now();
+      maybeOfferDraft();
       state.view = 'dashboard';
       render();
     }).catch(function (error) {
-      clearSession();
-      state.loginMessage = /sesi/i.test(error.message) ? 'Sesi berakhir. Masuk kembali dengan nama pengguna dan password.' : '';
-      state.view = 'login';
+      // Fase 2: gagal jaringan saat boot BUKAN sesi tidak valid. Token
+      // hanya dihapus bila server menyatakan sesi berakhir/tidak valid;
+      // selain itu tampilkan layar offline + coba lagi, sesi tetap utuh.
+      if (isSessionAuthError(error.message)) {
+        clearSession();
+        state.loginMessage = 'Sesi berakhir. Masuk kembali dengan nama pengguna dan password.';
+        state.view = 'login';
+        render();
+        return;
+      }
+      state.bootError = 'Tidak bisa terhubung ke server. Periksa internetmu, lalu coba lagi. Sesi masukmu tetap tersimpan.';
+      state.view = 'error';
       render();
     });
   }
@@ -7579,6 +8045,12 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       window.clearInterval(state.timerId);
       state.timerId = null;
     }
+    // Draft jawaban di localStorage SENGAJA dipertahankan (terkunci per
+    // pengguna) supaya sesudah masuk kembali sesi bisa dilanjutkan.
+    state.draftInfo = null;
+    state.draftCheckedFor = '';
+    state.sessionExpiredSubmit = false;
+    state.navStack = [];
     stopReminderWatcher();
     stopLivePolling();
     stopLiveClock();
@@ -7624,22 +8096,29 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     });
   }
 
-  function startPackage(packageId) {
-    if (state.submitting) return;
+  function startPackage(packageId, button) {
+    // Fase 2: guard double-klik mulai sesi paket lama.
+    if (state.packageStarting || state.submitting) return;
+    state.packageStarting = true;
     state.submitting = true;
+    if (button) setButtonBusy(button, true, 'Memuat...');
     api('startAttempt', state.token, packageId).then(function (data) {
       beginAttempt(data);
     }).catch(function (error) {
       showToast(error.message, 'error');
       if (/sedang berjalan/i.test(error.message)) loadDashboard({ silent: true });
     }).finally(function () {
+      state.packageStarting = false;
       state.submitting = false;
+      if (button) setButtonBusy(button, false);
     });
   }
 
-  function resumeAttempt() {
-    if (!state.dashboard || !state.dashboard.activeAttempt || state.submitting) return;
+  function resumeAttempt(button) {
+    if (!state.dashboard || !state.dashboard.activeAttempt || state.submitting || state.packageStarting) return;
+    state.packageStarting = true;
     state.submitting = true;
+    if (button) setButtonBusy(button, true, 'Memuat...');
     api('resumeAttempt', state.token, state.dashboard.activeAttempt.id).then(function (data) {
       if (data.finished) {
         state.result = data.result;
@@ -7651,7 +8130,9 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     }).catch(function (error) {
       showToast(error.message, 'error');
     }).finally(function () {
+      state.packageStarting = false;
       state.submitting = false;
+      if (button) setButtonBusy(button, false);
     });
   }
 
@@ -7686,6 +8167,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
   }
 
   function selectAnswer(questionId, value) {
+    if (state.attemptMode === 'exam' && state.timerEnd && state.timerEnd <= Date.now()) return;
     const index = Number(value);
     if (!isFinite(index) || index < 0 || index > 3) return;
     state.answers[questionId] = index;
@@ -7840,6 +8322,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
           state.timerId = null;
         }
         render();
+        refreshDashboardInBackground(true);
       }).catch(function (error) {
         showToast(error.message, 'error');
         setButtonBusy(submitButton, false);
@@ -7891,6 +8374,8 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     confirmPromise.then(function (confirmed) {
       if (!confirmed) return;
       state.submitting = true;
+      if (reason === 'timeout' && state.tka) state.tka.locked = true;
+      saveDraft('tka');
       const submitButton = $('[data-action="tka-kumpul"]');
       if (submitButton) setButtonBusy(submitButton, true, 'Mengumpulkan...');
       return api('tkaSubmit', state.token, state.tka.attemptId, state.tka.answers).then(function (result) {
@@ -7931,12 +8416,21 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
           jenis: state.tka.jenis,
           attemptId: state.tka.attemptId
         };
+        clearDraft(state.tka.attemptId);
         state.tka = null;
         state.tkaSubmitError = '';
+        state.sessionExpiredSubmit = false;
         state.view = 'tka-hasil';
         render();
+        refreshDashboardInBackground(true);
       }).catch(function (error) {
-        state.tkaSubmitError = error.message;
+        // Fase 2: timer tidak mati diam-diam — jawaban tetap terkunci
+        // bila deadline lewat, draft aman, coba kumpulkan lagi jelas.
+        state.sessionExpiredSubmit = isSessionAuthError(error && error.message);
+        state.tkaSubmitError = state.sessionExpiredSubmit
+          ? 'Sesi masuk berakhir. Jawabanmu aman tersimpan sebagai draft — masuk kembali untuk melanjutkan atau mengumpulkan.'
+          : (error && error.message ? error.message : 'Tidak bisa terhubung ke server. Periksa internet lalu coba kumpulkan lagi.');
+        saveDraft('tka');
         render();
       }).finally(function () {
         state.submitting = false;
@@ -7970,11 +8464,14 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
         questions: data.questions || [],
         answers: {},
         ragu: {},
-        index: 0
+        index: 0,
+        locked: false
       };
       state.tkaHasil = null;
       state.tkaFollowUpError = '';
+      state.sessionExpiredSubmit = false;
       state.timerEnd = Date.now() + (data.durasiMenit || 15) * 60000;
+      saveDraft('tka');
       state.view = 'tka';
       render();
       startTkaTimer();
@@ -8795,6 +9292,19 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     if (action === 'tab-beranda') {
       state.view = 'dashboard';
       render();
+      refreshDashboardInBackground(false);
+      return;
+    }
+    if (action === 'draft-lanjutkan') { restoreDraft(); return; }
+    if (action === 'draft-buang') { discardDraft(); return; }
+    if (action === 'draft-login-ulang') {
+      // Sesi berakhir tengah pengerjaan: draft tetap di perangkat,
+      // sesudah masuk kembali banner pemulihan menawarkannya lagi.
+      saveCurrentDraft();
+      clearSession();
+      state.loginMessage = 'Sesi berakhir. Masuk kembali — jawabanmu tersimpan dan bisa dilanjutkan.';
+      state.view = 'login';
+      render();
       return;
     }
     if (action === 'tab-latihan') {
@@ -8805,6 +9315,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     if (action === 'tab-hasil') {
       state.view = 'hasil';
       render();
+      refreshDashboardInBackground(false);
       return;
     }
     if (action === 'tab-profil') {
@@ -8859,10 +9370,10 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
         state.tka = null;
         state.tkaHasil = null;
       }
-      startPackage(target.getAttribute('data-package'));
+      startPackage(target.getAttribute('data-package'), target);
       return;
     }
-    if (action === 'resume-attempt') { resumeAttempt(); return; }
+    if (action === 'resume-attempt') { resumeAttempt(target); return; }
     if (action === 'open-result') { openResult(target.getAttribute('data-attempt')); return; }
     if (action === 'tka-mulai') {
       state.tkaMapel = target.getAttribute('data-mapel');
@@ -8886,6 +9397,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       return;
     }
     if (action === 'tka-kembali-dashboard') {
+      saveDraft('tka');
       if (state.timerId) {
         window.clearInterval(state.timerId);
         state.timerId = null;
@@ -8899,6 +9411,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       const tkaIndex = Number(target.getAttribute('data-index'));
       if (!Number.isNaN(tkaIndex) && tkaIndex >= 0 && tkaIndex < state.tka.questions.length) {
         state.tka.index = tkaIndex;
+        saveDraft('tka');
         render();
       }
       return;
@@ -8907,6 +9420,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       if (!state.tka) return;
       if (state.tka.index > 0) {
         state.tka.index -= 1;
+        saveDraft('tka');
         render();
       }
       return;
@@ -8915,12 +9429,13 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       if (!state.tka) return;
       if (state.tka.index < state.tka.questions.length - 1) {
         state.tka.index += 1;
+        saveDraft('tka');
         render();
       }
       return;
     }
     if (action === 'tka-ragu') {
-      if (!state.tka) return;
+      if (!state.tka || state.tka.locked) return;
       const q = state.tka.questions[state.tka.index];
       if (!q) return;
       const questionId = q.id;
@@ -8929,6 +9444,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       } else {
         state.tka.ragu[questionId] = true;
       }
+      saveDraft('tka');
       render();
       return;
     }
@@ -8948,7 +9464,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     // akan jalan 2x dan batal sendiri. Jalurnya: delegated 'change' pada
     // input[data-tka-answer] -> selectTkaAnswer() (pola kuis yang ada).
     if (action === 'tka-jawab-kategori') {
-      if (!state.tka) return;
+      if (!state.tka || state.tka.locked) return;
       const idx = Number(target.getAttribute('data-index'));
       const question = state.tka.questions[idx];
       if (!question) return;
@@ -8962,6 +9478,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       }
       arr[pos] = nilai;
       state.tka.answers[question.id] = arr;
+      saveDraft('tka');
       render();
       return;
     }
@@ -9095,19 +9612,20 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       return;
     }
     if (action === 'latihan-mulai-paket') {
-      startLatihanPaket();
+      startLatihanPaket(target);
       return;
     }
     if (action === 'latihan-kembali-dashboard') {
       if (state.view === 'latihan') {
         confirmDialog({
-          title: 'Tinggalkan sesi ini?',
-          message: 'Paket yang ditinggalkan akan hangus dan harus minta paket baru.',
-          confirmLabel: 'Ya, tinggalkan',
-          cancelLabel: 'Periksa lagi',
-          danger: true
+          title: 'Keluar dari sesi ini?',
+          message: 'Jawabanmu tersimpan sebagai draft di perangkat ini dan sesi bisa dilanjutkan dari Beranda selama waktunya belum habis.',
+          confirmLabel: 'Ya, keluar',
+          cancelLabel: 'Lanjut mengerjakan',
+          danger: false
         }).then(function (confirmed) {
           if (!confirmed) return;
+          saveDraft('latihan');
           stopLatihanTimer();
           state.view = 'dashboard';
           render();
@@ -9124,6 +9642,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       var qIndex = Number(target.getAttribute('data-index'));
       if (!isNaN(qIndex) && qIndex >= 0 && qIndex < state.latihan.questions.length) {
         state.latihan.index = qIndex;
+        saveDraft('latihan');
         render();
       }
       return;
@@ -9132,6 +9651,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       if (!state.latihan) return;
       if (state.latihan.index > 0) {
         state.latihan.index--;
+        saveDraft('latihan');
         render();
       }
       return;
@@ -9140,12 +9660,13 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       if (!state.latihan) return;
       if (state.latihan.index < state.latihan.questions.length - 1) {
         state.latihan.index++;
+        saveDraft('latihan');
         render();
       }
       return;
     }
     if (action === 'latihan-ragu') {
-      if (!state.latihan) return;
+      if (!state.latihan || state.latihan.locked) return;
       var q = state.latihan.questions[state.latihan.index];
       if (q) {
         if (state.latihan.ragu[q.id]) {
@@ -9153,6 +9674,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
         } else {
           state.latihan.ragu[q.id] = true;
         }
+        saveDraft('latihan');
         render();
       }
       return;
@@ -9168,18 +9690,19 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       return;
     }
     if (action === 'latihan-jawab-pg') {
-      if (!state.latihan) return;
+      if (!state.latihan || state.latihan.locked) return;
       var qIndex = Number(target.getAttribute('data-index'));
       var opsiIndex = Number(target.getAttribute('data-opsi'));
       if (!isNaN(qIndex) && !isNaN(opsiIndex) && state.latihan.questions[qIndex]) {
         var q = state.latihan.questions[qIndex];
         state.latihan.answers[q.id] = opsiIndex;
+        saveDraft('latihan');
         render();
       }
       return;
     }
     if (action === 'latihan-jawab-mcma') {
-      if (!state.latihan) return;
+      if (!state.latihan || state.latihan.locked) return;
       var qIndex = Number(target.getAttribute('data-index'));
       var opsiIndex = Number(target.getAttribute('data-opsi'));
       if (!isNaN(qIndex) && !isNaN(opsiIndex) && state.latihan.questions[qIndex]) {
@@ -9193,12 +9716,13 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
           ans.push(opsiIndex);
         }
         state.latihan.answers[q.id] = ans;
+        saveDraft('latihan');
         render();
       }
       return;
     }
     if (action === 'latihan-jawab-kategori') {
-      if (!state.latihan) return;
+      if (!state.latihan || state.latihan.locked) return;
       var qIndex = Number(target.getAttribute('data-index'));
       var pos = Number(target.getAttribute('data-pos'));
       var nilai = target.getAttribute('data-nilai');
@@ -9208,6 +9732,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
           state.latihan.answers[q.id] = [null, null, null];
         }
         state.latihan.answers[q.id][pos] = nilai;
+        saveDraft('latihan');
         render();
       }
       return;
@@ -9217,7 +9742,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       return;
     }
     if (action === 'latihan-followup') {
-      startLatihanFollowUp();
+      startLatihanFollowUp(target);
       return;
     }
     if (action === 'latihan-ulangi') {
@@ -9336,7 +9861,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
   });
 
   function selectTkaAnswer(questionId, input) {
-    if (!state.tka) return;
+    if (!state.tka || state.tka.locked) return;
     const opsi = Number(input.getAttribute('data-opsi'));
     if (Number.isNaN(opsi)) return;
     if (input.type === 'checkbox') {
@@ -9350,6 +9875,7 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
     } else {
       state.tka.answers[questionId] = opsi;
     }
+    saveDraft('tka');
     render();
   }
 
@@ -9397,10 +9923,11 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
       applyQuestionFilter(event.target.value);
     }
     var isianInput = event.target.closest ? event.target.closest('[data-action="latihan-jawab-isian"]') : null;
-    if (isianInput && state.latihan) {
+    if (isianInput && state.latihan && !state.latihan.locked) {
       var qIndex = Number(isianInput.getAttribute('data-index'));
       var q = state.latihan.questions[qIndex];
       if (q) state.latihan.answers[q.id] = event.target.value;
+      saveDraft('latihan');
       var unanswered = latihanUnansweredCount();
       var totalQ = state.latihan.questions.length;
       var answeredCount = totalQ - unanswered;
@@ -9435,22 +9962,84 @@ return '<article class="result-review-item"><h3>' + esc(item.pertanyaan || 'Soal
   });
 
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible') {
+      saveCurrentDraft();
+      return;
+    }
     if (state.view === 'quiz' && state.attemptMode === 'exam') {
       updateTimerDisplay();
       if (remainingSeconds() <= 0) autoSubmit();
     }
     if (state.view === 'latihan' && state.latihan && state.latihan.timerEnd) {
       updateLatihanTimerDisplay();
-      if (latihanRemainingSeconds() <= 0) {
+      if (latihanRemainingSeconds() <= 0 && !state.submitting) {
         stopLatihanTimer();
+        state.latihan.locked = true;
+        saveDraft('latihan');
+        render();
         submitLatihan('timeout');
+      }
+    }
+    if (state.view === 'tka' && state.tka && state.timerEnd) {
+      updateTimerDisplay();
+      if (remainingSeconds() <= 0 && !state.submitting) {
+        if (state.timerId) { window.clearInterval(state.timerId); state.timerId = null; }
+        state.tka.locked = true;
+        saveDraft('tka');
+        render();
+        submitTka('timeout');
       }
     }
   });
 
+  // Fase 2: Back browser/Android = navigasi internal. Dialog terbuka
+  // ditutup dulu; soal kembali ke pemilih/Beranda (draft aman); Beranda
+  // dan login berperilaku wajar (keluar aplikasi).
+  window.addEventListener('popstate', function () {
+    var openDialog = document.querySelector('dialog[open]');
+    if (openDialog) {
+      try {
+        openDialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+        if (openDialog.open) openDialog.close();
+      } catch (error) { /* abaikan */ }
+      pushHistoryView(state.view);
+      return;
+    }
+    var target = backTargetFor(state.view, state.tentangFrom);
+    if (!target || target === state.view) return;
+    if (state.view === 'quiz') {
+      pushHistoryView(state.view);
+      exitQuiz();
+      return;
+    }
+    saveCurrentDraft();
+    if (state.view === 'latihan') stopLatihanTimer();
+    if (state.view === 'tka' && state.timerId) {
+      window.clearInterval(state.timerId);
+      state.timerId = null;
+    }
+    if (state.view === 'live-host' || state.view === 'live-student') {
+      stopLivePolling();
+      stopLiveClock();
+      state.live = null;
+      state.liveHash = '';
+    }
+    if (state.navStack.length && state.navStack[state.navStack.length - 1] === target) state.navStack.pop();
+    state.navSuppress = true;
+    state.view = target;
+    render();
+  });
+
+  window.addEventListener('pagehide', function () {
+    saveCurrentDraft();
+  });
+
   window.addEventListener('beforeunload', function (event) {
-    if (state.view === 'quiz' && state.attemptMode === 'exam') {
+    saveCurrentDraft();
+    var inSession = (state.view === 'quiz' && state.attemptMode === 'exam')
+      || (state.view === 'latihan' && state.latihan)
+      || (state.view === 'tka' && state.tka);
+    if (inSession && !state.submitting) {
       event.preventDefault();
       event.returnValue = '';
     }
