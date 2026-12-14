@@ -8,7 +8,7 @@
    RILIS: setiap deploy Pages yang mengubah index.html/aset WAJIB
    menaikkan versi CACHE di bawah (v3 -> v4 -> ...) supaya cache lama
    dibuang saat service worker baru aktif. */
-const CACHE = 'ruang-belajar-v3';
+const CACHE = 'ruang-belajar-v4';
 const SHELL = [
   './',
   './index.html',
