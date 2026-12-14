@@ -5323,12 +5323,34 @@
     return (state.dashboard.packages || []).filter(function (p) { return p.id === id; })[0] || null;
   }
 
+  // Latihan per topik (keputusan Andri 14 Des 2026): materi topik
+  // Matematika dilebur ke kartu mapel Matematika, tidak lagi tampil di
+  // Beranda. Data dari dashboard packages (mode practice, kind topik);
+  // guard sesi berjalan sama seperti Beranda dulu.
+  function latihanPerTopikMarkup() {
+    const packages = (state.dashboard && state.dashboard.packages) || [];
+    const topics = packages.filter(function (p) { return p.mode === 'practice' && p.kind === 'topik'; });
+    if (!topics.length) return '';
+    const active = state.dashboard && state.dashboard.activeAttempt;
+    const disabled = active ? ' disabled' : '';
+    const rows = topics.map(function (topic) {
+      return '<div class="topic-row">' +
+        '<div><h3>' + esc(topic.title) + '</h3><p>' + topic.questionCount + ' soal · tanpa batas waktu</p></div>' +
+        '<button type="button" class="btn btn-secondary btn-small" data-action="start-package" data-package="' + esc(topic.id) + '"' + disabled + '>Mulai topik</button>' +
+      '</div>';
+    }).join('');
+    return '<section class="section-block" aria-labelledby="topics-title">' +
+      '<div class="section-title-row"><h2 id="topics-title">Latihan per topik</h2><p>Pilih topik untuk latihan pemahaman tanpa batas waktu.</p></div>' +
+      (active ? '<p class="result-note">Selesaikan sesi yang sedang berjalan dulu untuk memulai topik.</p>' : '') +
+      '<div class="topic-list">' + rows + '</div>' +
+    '</section>';
+  }
+
   function renderStudentDashboard() {
     const data = state.dashboard;
     const active = data.activeAttempt;
     const practiceMixed = findPackage('practice:mixed');
     const practiceQuick5 = findPackage('practice:quick5');
-    const practiceTopics = (data.packages || []).filter(function (p) { return p.mode === 'practice' && p.kind === 'topik'; });
     const examFull = findPackage('exam:full');
     const examQuick = findPackage('exam:quick');
     const quizPkg = findPackage('quiz:live');
@@ -5368,13 +5390,6 @@
     const featuredAction = active
       ? '<button type="button" class="btn btn-secondary" disabled>Ada sesi yang sedang berjalan</button>'
       : (practiceMixed ? '<button type="button" class="btn btn-primary" data-action="start-package" data-package="practice:mixed">Mulai latihan</button>' : '<button type="button" class="btn btn-secondary" disabled>Belum dibuka</button>');
-
-    const topicRows = practiceTopics.map(function (topic) {
-      return '<div class="topic-row">' +
-        '<div><h3>' + esc(topic.title) + '</h3><p>' + topic.questionCount + ' soal · tanpa batas waktu</p></div>' +
-        '<button type="button" class="btn btn-secondary btn-small" data-action="start-package" data-package="' + esc(topic.id) + '"' + disabled + '>Mulai topik</button>' +
-      '</div>';
-    }).join('');
 
     const historyMarkup = buildHistoryMarkup(attempts);
 
@@ -5451,10 +5466,6 @@
               : '<article class="exam-card is-primary"><div class="page-kicker"><span class="number">F</span><span>UTS &amp; UAS</span></div><h2>Latihan UTS &amp; UAS</h2><p>Persiapan UTS dan UAS — bab sudah ditentukan. Pilih mode, pilih mapel, langsung mulai.</p><button type="button" class="btn btn-primary" data-action="latihan-buka"' + disabled + '>Buka UTS &amp; UAS</button></article>'
             ) +
           '</div>' +
-        '</section>' +
-        '<section class="section-block" aria-labelledby="topics-title">' +
-          '<div class="section-title-row"><h2 id="topics-title">Latihan per topik</h2><p>Pilih topik untuk latihan pemahaman tanpa batas waktu.</p></div>' +
-          '<div class="topic-list">' + topicRows + '</div>' +
         '</section>' +
         (quizPkg ? '<section class="section-block" aria-labelledby="live-title">' +
           '<div class="section-title-row"><h2 id="live-title">Kuis Langsung</h2><p>Gabung dengan kode dari guru. Cocok untuk kuis cepat di kelas.</p></div>' +
@@ -7418,6 +7429,7 @@
           '<button type="button" class="btn btn-primary" data-action="latihan-mulai-paket">Mulai latihan</button>' +
           '<button type="button" class="btn btn-ghost" data-action="latihan-ganti-mapel">Kembali</button>' +
         '</div>' +
+        (state.latihanMapel === 'mtk' ? latihanPerTopikMarkup() : '') +
       '</div>' +
     '</main>' + tabbarMarkup('latihan');
     focusMain();
